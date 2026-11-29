@@ -673,3 +673,13 @@ body.rex-theme-dark .it-toast-close:hover, body.rex-theme-dark .it-toast-close:f
 .it-pillmenu-btn .it-badge::after { content: ""; display: inline-block; width: 0; height: 0; margin-left: 6px; vertical-align: 2px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; opacity: .7; }
 .it-pillmenu-btn:hover .it-badge, .it-pillmenu[open] > .it-pillmenu-btn .it-badge { box-shadow: 0 0 0 2px var(--it-border); }
 .it-pillmenu-btn:focus-visible { outline: 2px solid var(--it-accent); outline-offset: 2px; }
+
+/* Review: technische Details (Gerät, Screenshot-Status, Seitenfehler, HTML-Ausschnitt) */
+.it-review-tech { margin-top: 8px; }
+.it-review-tech > summary { font-weight: 500; }
+.it-review-tech-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; padding: 4px 12px 10px; font-size: calc(13px * var(--it-scale, 1)); }
+.it-review-tech-list > div { display: contents; }
+.it-review-tech-list dt { color: var(--it-muted); font-weight: 400; }
+.it-review-tech-list dd { margin: 0; overflow-wrap: anywhere; }
+.it-review-tech-head { margin: 4px 12px 4px; font-size: calc(12px * var(--it-scale, 1)); font-weight: 600; color: var(--it-muted); }
+.it-review-tech-code { margin: 0 12px 12px; padding: 8px 10px; max-height: 18rem; overflow: auto; border-radius: 6px; background: rgba(127, 127, 127, .1); font: calc(12px * var(--it-scale, 1)) / 1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

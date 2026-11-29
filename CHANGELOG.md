@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.1.0] – 2026-11-29
+
+### Review: technischer Kontext und robuste Bildschirmausschnitte
+- **Technische Details am Issue** (nur für Admins, aufklappbar): Browser mit Version, Fenster, Bildschirm und Pixeldichte, Farbschema, Sprache, Touch/„Bewegung reduzieren“, Status des Bildschirmausschnitts, Element (CSS-Pfad), Textausschnitt, **HTML-Ausschnitt** des markierten Elements und **JavaScript-Fehler** der Seite. Neue Spalten `html_snippet` und `tech` in `rex_issue_tracker_review_anchors` (werden beim Update angelegt).
+- **Browserversion** in der Anzeige („Firefox 160 · macOS“ statt „Firefox · macOS“) – entscheidet oft, ob ein Fehler am Browser liegt. Die Zeile „Ansicht“ sehen ebenfalls nur noch Admins.
+- **Keine schwarzen Bildschirmausschnitte mehr**: Zeichnet der Browser nichts (z. B. Firefox 160), wird das erkannt und einmal neu versucht; bleibt es leer, wird kein Bild angehängt, der Status steht in den technischen Details. Lücken im Ausschnitt bleiben weiß statt schwarz.
+- HTML-Ausschnitt ohne Skripte und Event-Attribute, lange Attributwerte gekürzt, höchstens 4000 Zeichen; Anzeige nur maskiert. Gerätedaten werden serverseitig auf bekannte Felder geprüft.
+
 ## [3.0.0] – 2026-11-17
 
 ### Neu: Review im Frontend

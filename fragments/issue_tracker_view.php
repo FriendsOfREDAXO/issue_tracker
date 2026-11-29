@@ -436,7 +436,43 @@ $relatedIssues = $issue->getDuplicates();
                 <?php if ($rvSlice > 0 && null !== $rvHash && $reviewAnchor['article_id']): ?>
                 <a class="it-affected-link" href="<?= rex_url::backendPage('content/edit', ['article_id' => (int) $reviewAnchor['article_id'], 'clang' => (int) $reviewAnchor['clang_id'], 'slice_id' => $rvSlice, 'function' => 'edit', 'mode' => 'edit']) ?>#slice<?= $rvSlice ?>"><i class="rex-icon fa-pencil" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_review_panel_slice') ?></a>
                 <?php endif; ?>
-                <?php if ($reviewAnchor['viewport']): ?><br><span class="it-muted-text"><?= $package->i18n('issue_tracker_review_panel_device') ?>: <?= rex_escape((string) $reviewAnchor['viewport']) ?><?= $reviewAnchor['user_agent'] ? ' · ' . rex_escape(\FriendsOfREDAXO\IssueTracker\Review\ReviewService::browserName((string) $reviewAnchor['user_agent'])) : '' ?></span><?php endif; ?>
+                <?php $rvAdmin = \FriendsOfREDAXO\IssueTracker\PermissionService::isAdmin(); // technische Angaben nur für Admins ?>
+                <?php if ($rvAdmin && $reviewAnchor['viewport']): ?><br><span class="it-muted-text"><?= $package->i18n('issue_tracker_review_panel_device') ?>: <?= rex_escape((string) $reviewAnchor['viewport']) ?><?= $reviewAnchor['user_agent'] ? ' · ' . rex_escape(\FriendsOfREDAXO\IssueTracker\Review\ReviewService::browserName((string) $reviewAnchor['user_agent'])) : '' ?></span><?php endif; ?>
+                <?php
+                // Technische Details für die Fehlersuche (Gerät, Screenshot, Seitenfehler, HTML-Ausschnitt) – nur Admins
+                $rvTech = \FriendsOfREDAXO\IssueTracker\Review\ReviewService::tech($reviewAnchor);
+                $rvSnippet = (string) ($reviewAnchor['html_snippet'] ?? '');
+                if ($rvAdmin && ($rvTech || '' !== $rvSnippet || $reviewAnchor['selector'] || $reviewAnchor['text_quote'])):
+                    $rvShot = (string) ($rvTech['screenshot'] ?? '');
+                    $rvFacts = array_filter([
+                        $package->i18n('issue_tracker_review_tech_browser') => $reviewAnchor['user_agent'] ? \FriendsOfREDAXO\IssueTracker\Review\ReviewService::browserName((string) $reviewAnchor['user_agent']) : '',
+                        $package->i18n('issue_tracker_review_tech_window') => (string) ($rvTech['window'] ?? $reviewAnchor['viewport'] ?? ''),
+                        $package->i18n('issue_tracker_review_tech_screen') => isset($rvTech['screen']) ? $rvTech['screen'] . (isset($rvTech['dpr']) ? ' · ' . $rvTech['dpr'] . 'x' : '') : '',
+                        $package->i18n('issue_tracker_review_tech_scheme') => isset($rvTech['scheme']) ? $package->i18n('issue_tracker_review_tech_scheme_' . $rvTech['scheme']) : '',
+                        $package->i18n('issue_tracker_review_tech_lang') => (string) ($rvTech['lang'] ?? ''),
+                        $package->i18n('issue_tracker_review_tech_input') => implode(', ', array_filter([!empty($rvTech['touch']) ? $package->i18n('issue_tracker_review_tech_touch') : '', !empty($rvTech['reducedMotion']) ? $package->i18n('issue_tracker_review_tech_reduced') : ''])),
+                        $package->i18n('issue_tracker_review_tech_screenshot') => '' !== $rvShot ? $package->i18n('issue_tracker_review_tech_shot_' . $rvShot) : '',
+                        $package->i18n('issue_tracker_review_tech_selector') => (string) ($reviewAnchor['selector'] ?? ''),
+                        $package->i18n('issue_tracker_review_tech_quote') => (string) ($reviewAnchor['text_quote'] ?? ''),
+                    ], static fn ($v) => '' !== (string) $v);
+                ?>
+                <details class="it-disclosure it-review-tech">
+                    <summary><i class="rex-icon fa-code" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_review_tech') ?><?= in_array($rvShot, ['empty', 'failed'], true) || !empty($rvTech['errors']) ? ' <span class="it-badge it-badge--warn">' . $package->i18n('issue_tracker_review_tech_attention') . '</span>' : '' ?></summary>
+                    <dl class="it-review-tech-list">
+                        <?php foreach ($rvFacts as $rvLabel => $rvValue): ?>
+                        <div><dt><?= rex_escape((string) $rvLabel) ?></dt><dd><?= rex_escape((string) $rvValue) ?></dd></div>
+                        <?php endforeach; ?>
+                    </dl>
+                    <?php if (!empty($rvTech['errors'])): ?>
+                    <p class="it-review-tech-head"><?= $package->i18n('issue_tracker_review_tech_errors') ?></p>
+                    <pre class="it-review-tech-code"><?= rex_escape(implode("\n", (array) $rvTech['errors'])) ?></pre>
+                    <?php endif; ?>
+                    <?php if ('' !== $rvSnippet): ?>
+                    <p class="it-review-tech-head"><?= $package->i18n('issue_tracker_review_tech_html') ?></p>
+                    <pre class="it-review-tech-code"><code><?= rex_escape($rvSnippet) ?></code></pre>
+                    <?php endif; ?>
+                </details>
+                <?php endif; ?>
             </dd></div>
             <?php endif; ?>
             <?php if ($issue->getSourceUrl()):
