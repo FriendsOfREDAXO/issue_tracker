@@ -125,6 +125,9 @@ final class ReviewService
         $sql->setValue('rel_y', isset($anchor['y']) ? max(0, min(1, (float) $anchor['y'])) : null);
         $sql->setValue('viewport', self::nullable(preg_match('/^\d{2,5}x\d{2,5}$/', (string) ($data['viewport'] ?? '')) ? (string) $data['viewport'] : ''));
         $sql->setValue('user_agent', self::nullable(mb_substr(self::cleanLine((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 255)));
+        $sql->setValue('html_snippet', self::nullable(self::cleanSnippet((string) ($anchor['html'] ?? ''))));
+        $tech = self::cleanTech(is_array($data['tech'] ?? null) ? $data['tech'] : []);
+        $sql->setValue('tech', [] !== $tech ? json_encode($tech, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null);
         $sql->setValue('created_at', date('Y-m-d H:i:s'));
         $sql->insert();
 
@@ -335,13 +338,17 @@ final class ReviewService
     /** Kurzer Browsername aus dem User-Agent („Safari · iOS“) */
     public static function browserName(string $ua): string
     {
-        $browser = match (true) {
-            str_contains($ua, 'Edg/') => 'Edge',
-            str_contains($ua, 'Firefox/') => 'Firefox',
-            str_contains($ua, 'Chrome/') => 'Chrome',
-            str_contains($ua, 'Safari/') => 'Safari',
-            default => 'Browser',
+        // Name und Hauptversion („Firefox 160“) – die Version entscheidet oft, ob ein Fehler am Browser liegt
+        [$browser, $pattern] = match (true) {
+            str_contains($ua, 'Edg/') => ['Edge', '#Edg/(\d+)#'],
+            str_contains($ua, 'Firefox/') => ['Firefox', '#Firefox/(\d+)#'],
+            str_contains($ua, 'Chrome/') => ['Chrome', '#Chrome/(\d+)#'],
+            str_contains($ua, 'Safari/') => ['Safari', '#Version/(\d+(?:\.\d+)?)#'],
+            default => ['Browser', ''],
         };
+        if ('' !== $pattern && preg_match($pattern, $ua, $m)) {
+            $browser .= ' ' . $m[1];
+        }
         $os = match (true) {
             (bool) preg_match('/iPhone|iPad|iPod/', $ua) => 'iOS',
             str_contains($ua, 'Android') => 'Android',
@@ -354,6 +361,67 @@ final class ReviewService
     }
 
     /** Klartext: Steuerzeichen entfernen, Zeilenumbrüche behalten, Länge begrenzen */
+    /** HTML-Ausschnitt des markierten Elements: nur Text, gekürzt – wird nie ausgeführt, nur maskiert angezeigt */
+    private static function cleanSnippet(string $html): string
+    {
+        $html = (string) preg_replace('/[^\P{C}\n\t]/u', '', str_replace(["\r\n", "\r"], "\n", $html));
+
+        return trim(mb_substr($html, 0, 4000));
+    }
+
+    /**
+     * Gerät und Ansicht aus dem Frontend – nur bekannte Felder mit geprüften Werten.
+     *
+     * @param array<string, mixed> $tech
+     * @return array<string, mixed>
+     */
+    private static function cleanTech(array $tech): array
+    {
+        $out = [];
+        if (isset($tech['dpr']) && is_numeric($tech['dpr'])) {
+            $out['dpr'] = round(max(0.25, min(8, (float) $tech['dpr'])), 2);
+        }
+        foreach (['screen', 'window'] as $key) {
+            if (preg_match('/^\d{2,5}x\d{2,5}$/', (string) ($tech[$key] ?? ''))) {
+                $out[$key] = (string) $tech[$key];
+            }
+        }
+        if (in_array($tech['scheme'] ?? '', ['light', 'dark'], true)) {
+            $out['scheme'] = $tech['scheme'];
+        }
+        if (preg_match('/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/', (string) ($tech['lang'] ?? ''))) {
+            $out['lang'] = (string) $tech['lang'];
+        }
+        foreach (['touch', 'reducedMotion'] as $key) {
+            if (isset($tech[$key])) {
+                $out[$key] = (bool) $tech[$key];
+            }
+        }
+        if (in_array($tech['screenshot'] ?? '', ['ok', 'retried', 'empty', 'failed', 'off'], true)) {
+            $out['screenshot'] = $tech['screenshot'];
+        }
+        $errors = [];
+        foreach (array_slice(is_array($tech['errors'] ?? null) ? $tech['errors'] : [], 0, 10) as $error) {
+            $line = mb_substr(self::cleanLine((string) $error), 0, 300);
+            if ('' !== $line) {
+                $errors[] = $line;
+            }
+        }
+        if ($errors) {
+            $out['errors'] = $errors;
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, mixed> technischer Kontext eines Ankers (decodiertes JSON) */
+    public static function tech(array $anchor): array
+    {
+        $tech = json_decode((string) ($anchor['tech'] ?? ''), true);
+
+        return is_array($tech) ? $tech : [];
+    }
+
     private static function cleanText(string $text): string
     {
         $text = str_replace(["\r\n", "\r"], "\n", $text);

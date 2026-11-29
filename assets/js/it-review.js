@@ -12,6 +12,49 @@
 (function () {
     'use strict';
 
+    // Seitenfehler seit dem Laden (für die Fehlersuche im Issue, höchstens 10)
+    var pageErrors = [];
+    function noteError(msg) {
+        if (pageErrors.length < 10 && msg) { pageErrors.push(String(msg).slice(0, 300)); }
+    }
+    window.addEventListener('error', function (e) {
+        if (e && e.message) { noteError(e.message + (e.filename ? ' (' + e.filename.replace(/^.*\//, '') + ':' + (e.lineno || 0) + ')' : '')); }
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        noteError('Promise: ' + (r && r.message ? r.message : String(r)));
+    });
+
+    /** HTML-Ausschnitt des markierten Elements: ohne Skripte, lange Attributwerte gekürzt, höchstens 4000 Zeichen */
+    function snippetOf(el) {
+        if (!el || !el.cloneNode) { return ''; }
+        var clone = el.cloneNode(true);
+        Array.prototype.forEach.call(clone.querySelectorAll('script, noscript, template'), function (n) { n.remove(); });
+        Array.prototype.forEach.call([clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*'))), function (n) {
+            Array.prototype.slice.call(n.attributes || []).forEach(function (a) {
+                if (/^on/i.test(a.name)) { n.removeAttribute(a.name); return; }
+                if (a.value.length > 120) { n.setAttribute(a.name, a.value.slice(0, 117) + '…'); }
+            });
+        });
+        var html = clone.outerHTML.replace(/\s{2,}/g, ' ');
+        return html.length > 4000 ? html.slice(0, 3999) + '…' : html;
+    }
+
+    /** Gerät und Ansicht – hilft bei Fehlern, die nur in einem Browser oder einer Größe auftreten */
+    function techInfo() {
+        var mm = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+        return {
+            dpr: window.devicePixelRatio || 1,
+            screen: (window.screen ? screen.width + 'x' + screen.height : ''),
+            window: window.innerWidth + 'x' + window.innerHeight,
+            scheme: document.documentElement.getAttribute('data-theme-resolved') || (mm('(prefers-color-scheme: dark)') ? 'dark' : 'light'),
+            lang: navigator.language || '',
+            touch: mm('(pointer: coarse)'),
+            reducedMotion: mm('(prefers-reduced-motion: reduce)'),
+            errors: pageErrors.slice()
+        };
+    }
+
     var configEl = document.getElementById('it-review-config');
     if (!configEl || !window.customElements || customElements.get('it-review-bar')) {
         return;
@@ -774,7 +817,7 @@
         var map = sliceMap();
         this.state.draft = el ? {
             el: el,
-            anchor: { slice_id: sliceOf(el, map), selector: cssPath(el), quote: quoteOf(el), label: labelOf(el), x: x, y: y }
+            anchor: { slice_id: sliceOf(el, map), selector: cssPath(el), quote: quoteOf(el), label: labelOf(el), html: snippetOf(el), x: x, y: y }
         } : { el: null, anchor: {} };
         this.state.target = el;
         this.state.view = 'compose';
@@ -819,7 +862,8 @@
                 round: self.state.round, kind: kind, text: ta.value, website: honey.value,
                 path: pageKey(location), url: location.href.replace(/#.*$/, ''), page_title: document.title,
                 article_id: C.page.article_id, clang_id: C.page.clang_id,
-                anchor: draft.anchor, viewport: window.innerWidth + 'x' + window.innerHeight
+                anchor: draft.anchor, viewport: window.innerWidth + 'x' + window.innerHeight,
+                tech: techInfo()
             };
             var label = btn.querySelector('span');
             var before = label.textContent;
@@ -827,6 +871,7 @@
             var go = function (screenshot) {
                 label.textContent = before;
                 payload.screenshot = screenshot || '';
+                payload.tech.screenshot = shot.checked ? (self.shotStatus || (screenshot ? 'ok' : 'failed')) : 'off';
                 return self.post('create', payload).then(function (res) {
                     self.say(t('sent'));
                     self.state.draft = null;
@@ -896,7 +941,31 @@
                 opts.width = cr.width;
                 opts.height = Math.min(ctx.scrollHeight, window.scrollY + window.innerHeight);
             }
-            return window.modernScreenshot.domToCanvas(ctx, opts).then(function (full) {
+            // Leere Aufnahme erkennen: Stichproben im Ausschnitt, alle durchsichtig = nichts gezeichnet
+            // (so entstanden die schwarzen Bilder: durchsichtig wird im JPEG schwarz)
+            var isBlank = function (canvas) {
+                try {
+                    var cx = canvas.getContext('2d');
+                    var w = canvas.width, hh = canvas.height, hits = 0;
+                    for (var i = 1; i <= 7; i++) {
+                        for (var j = 1; j <= 7; j++) {
+                            if (cx.getImageData(Math.floor(w * i / 8), Math.floor(hh * j / 8), 1, 1).data[3] > 0) { hits++; }
+                        }
+                    }
+                    return 0 === hits;
+                } catch (e) { return false; }
+            };
+            self.shotStatus = 'ok';
+            var render = function () { return window.modernScreenshot.domToCanvas(ctx, opts); };
+            return render().then(function (first) {
+                if (!isBlank(first)) { return first; }
+                // zweiter Versuch: manche Browser liefern beim ersten Zeichnen ein leeres Bild
+                return new Promise(function (resolve) { setTimeout(resolve, 250); }).then(render).then(function (second) {
+                    self.shotStatus = isBlank(second) ? 'empty' : 'retried';
+                    return second;
+                });
+            }).then(function (full) {
+                if ('empty' === self.shotStatus) { return ''; }
                 var s = full.width / cr.width;
                 // Ausschnitt in Koordinaten des Kontexts
                 var r = el ? el.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
@@ -911,6 +980,9 @@
                 out.width = Math.round(w * s);
                 out.height = Math.round(hgt * s);
                 var c = out.getContext('2d');
+                // weißer Grund: Lücken bleiben hell statt schwarz (JPEG kennt keine Transparenz)
+                c.fillStyle = opts.backgroundColor && !/rgba\(.*,\s*0\)|transparent/.test(opts.backgroundColor) ? opts.backgroundColor : '#ffffff';
+                c.fillRect(0, 0, out.width, out.height);
                 c.drawImage(full, x * s, y * s, w * s, hgt * s, 0, 0, out.width, out.height);
                 if (el) {
                     c.strokeStyle = '#e03131';
@@ -923,6 +995,7 @@
             });
         }).catch(function (e) {
             if (window.console) { console.warn('it-review: screenshot failed', e); }
+            self.shotStatus = 'failed';
             return '';
         });
     };
