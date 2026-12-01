@@ -112,7 +112,7 @@ $sidebar->setVar('filterState', $this->getVar('filterState', null), false);
                 $hasUnread = $conv['unread_count'] > 0;
                 $isSel = $selectedPartner > 0 && (int) $conv['partner_id'] === $selectedPartner;
                 $lastFromMe = $message->getSenderId() === $uid;
-                $preview = trim((string) preg_replace(['/-{5,}[^\n]*-{5,}/u', '/^> ?/mu', '/\s+/u'], ['·', '', ' '], strip_tags($message->getMessage())));
+                $preview = \FriendsOfREDAXO\IssueTracker\ContentRenderer::plainText((string) preg_replace('/-{5,}[^\n]*-{5,}/u', '·', $message->getMessage()));
                 if (mb_strlen($preview) > 200) {
                     $preview = mb_substr($preview, 0, 200) . '…';
                 }

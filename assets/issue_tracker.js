@@ -307,6 +307,29 @@
             });
         }
 
+        // Private Nachrichten: Pflichtfeld selbst prüfen, das ersetzte Textfeld ist für den Browser nicht mehr fokussierbar
+        Array.prototype.forEach.call(root.querySelectorAll('textarea[data-it-message-editor]'), function(field) {
+            var editor = createEditor(field, {
+                toolbar: TOOLBAR_COMMENT,
+                placeholder: field.getAttribute('placeholder') || '',
+                minHeight: field.id === 'replyMessage' ? '120px' : '220px'
+            });
+            if (!editor) { return; }
+            var input = editor.codemirror.getInputField();
+            var label = field.id ? document.querySelector('label[for="' + field.id + '"]') : null;
+            if (label) { input.setAttribute('aria-label', label.textContent.trim()); }
+            if (field.required && field.form) {
+                field.required = false;
+                input.setAttribute('aria-required', 'true');
+                field.form.addEventListener('submit', function(e) {
+                    if (editor.value().trim() !== '') { return; }
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    editor.codemirror.focus();
+                }, true);
+            }
+        });
+
         // Ungelesene Nachrichten in der Unternavigation (klassische Darstellung)
         var badge = root.querySelector ? root.querySelector('[data-it-unread-badge]') : null;
         if (badge) { issueTrackerAddMessageBadge(parseInt(badge.getAttribute('data-it-unread-badge'), 10) || 0); }

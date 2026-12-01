@@ -1541,13 +1541,20 @@ class NotificationService
         return $row ? $row['t'] : null;
     }
 
+    /** Adresse des Backends (mit / am Ende) für Links in E-Mails */
+    public static function getBackendUrl(): string
+    {
+        $host = (string) preg_replace('#^(https?://[^/]+).*$#i', '$1', rex::getServer());
+
+        return $host . rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/redaxo/index.php'))), '/') . '/';
+    }
+
     private static function getResendBody(Issue $issue, rex_user $recipient, string $subject, string $note, string $lang): string
     {
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . self::createEmailToken($issue->getId());
         // Markdown ohne HTML; Links auf Backend-Seiten brauchen in der E-Mail die volle Adresse
         $markdown = static fn (string $text): string => rex_markdown::factory()->parse(str_replace(['&', '<'], ['&amp;', '&lt;'], $text));
-        $host = (string) preg_replace('#^(https?://[^/]+).*$#i', '$1', rex::getServer());
-        $backend = $host . rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/redaxo/index.php'))), '/') . '/';
+        $backend = self::getBackendUrl();
         $html = $markdown(ContentRenderer::stripSpentCommand($issue->getDescription()));
         $html = (string) preg_replace_callback('#<a href="([^"]*)"#', static function (array $m) use ($backend): string {
             if (str_starts_with($m[1], 'index.php?page=')) {

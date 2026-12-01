@@ -262,6 +262,15 @@ button.it-seg-btn { margin: 0; border: 0; background: transparent; color: var(--
 .it-msg-actions .it-tb-btn--danger { color: var(--it-danger); }
 .it-msg-body { padding: 8px 0 0 42px; font-size: calc(15px * var(--it-scale, 1)); line-height: 1.6; overflow-wrap: anywhere; }
 .it-msg-body > :last-child { margin-bottom: 0; }
+.it-msg-body :is(h1, h2, h3, h4, h5, h6), .it-sheet-quote :is(h1, h2, h3, h4, h5, h6) { margin: 16px 0 6px; color: var(--it-text); font-size: 1.1em; font-weight: 600; line-height: 1.35; }
+.it-msg-body :is(h1, h2), .it-sheet-quote :is(h1, h2) { font-size: 1.2em; }
+.it-msg-body > :first-child { margin-top: 0; }
+.it-msg-body blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--it-border); color: var(--it-text); font-size: inherit; font-style: normal; line-height: inherit; }
+.it-msg-body :is(p, ul, ol) { margin-bottom: 10px; }
+.it-msg-body table { margin: 8px 0; border-collapse: collapse; }
+.it-msg-body :is(th, td) { padding: 4px 10px; border: 1px solid var(--it-border); text-align: left; }
+.it-msg-body a[href] { text-decoration: underline; }
+.it-msg-body pre { max-width: 100%; overflow-x: auto; }
 .it-msg > .it-att-list, .it-msg-edit, .it-msg-replyform { margin-left: 42px; }
 .it-msg-edit, .it-msg-replyform { margin-top: 10px; padding: 10px; border-radius: 9px; background: var(--it-bg-soft); }
 .it-msg-replies { margin: 10px 0 0 42px; padding-left: 12px; border-left: 2px solid var(--it-sep); }

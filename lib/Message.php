@@ -623,7 +623,7 @@ class Message
             // Vollständiger Nachrichtentext
             $body .= '<h3>' . $package->i18n('issue_tracker_message') . ':</h3>';
             $body .= '<div style="background: #f9f9f9; padding: 15px; border-radius: 5px; border-left: 4px solid #337ab7;">';
-            $body .= nl2br(rex_escape($this->message));
+            $body .= ContentRenderer::renderMessage($this->message, NotificationService::getBackendUrl());
             $body .= '</div>';
         } else {
             // Nur Hinweis
