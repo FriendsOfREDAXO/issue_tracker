@@ -711,7 +711,7 @@ $fragment->setVar('availableWatcherUsers', $availableWatcherUsers, false);
 $fragment->setVar('totalTimeMinutes', $totalTimeMinutes);
 $fragment->setVar('embedded', $itEmbedded);
 // Modus der Oberfläche (aus der Liste übernommen oder aus dem Thema abgeleitet)
-$itMode = isset($itMode) && is_string($itMode) ? $itMode : ($issue->getStatus() === 'info' ? 'knowledge' : 'issues');
+$itMode = isset($itMode) && is_string($itMode) ? $itMode : ($issue->isKnowledge() ? 'knowledge' : 'issues');
 $fragment->setVar('mode', $itMode);
 $fragment->setVar('selfUrl', $itSelfUrl, false);
 $fragment->setVar('quickToken', $itQuickToken);

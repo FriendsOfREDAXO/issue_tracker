@@ -118,7 +118,7 @@ Alle Backend-Benutzer sehen den Hinweis einmal in einem Fenster, sobald sie das 
 
 ## Wissen
 
-Wissenseinträge sind Anleitungen und Hinweise für alle Benutzer (Status „Info“). Sie stehen in der Seitenleiste unter **Wissen**, sortiert nach Kategorie.
+Wissenseinträge sind Anleitungen und Hinweise für alle Benutzer (Status „Info“ oder Tag „Info“; mit dem Tag bleiben sie auch geschlossen gelistet). Sie stehen in der Seitenleiste unter **Wissen**, sortiert nach Kategorie.
 
 - **Neuer Wissenseintrag**: über den Pfeil neben **Neu** (Admins und Manager).
 - **Bearbeiten**: Stift in der Symbolleiste oder Taste **E**.

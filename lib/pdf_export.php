@@ -31,7 +31,9 @@ $sortOrder = strtoupper($sortOrder) === 'ASC' ? 'ASC' : 'DESC';
 $where = [];
 $joins = '';
 
-if ($filterStatus && $filterStatus !== '_all_') {
+if ($filterStatus === 'info') {
+    $where[] = \FriendsOfREDAXO\IssueTracker\Issue::knowledgeCondition();
+} elseif ($filterStatus && $filterStatus !== '_all_') {
     $where[] = 'status = ' . $sql->escape($filterStatus);
 }
 

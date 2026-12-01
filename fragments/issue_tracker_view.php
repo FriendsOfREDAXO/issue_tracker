@@ -251,7 +251,7 @@ $relatedIssues = $issue->getDuplicates();
             <?php if ($canEdit): ?>
             <a class="it-tb-btn" data-it-edit href="<?= rex_url::backendPage('issue_tracker/issues/edit', ['issue_id' => $issue->getId()]) ?>"<?= $isKnowledge ? ' aria-keyshortcuts="E"' : '' ?> title="<?= rex_escape($package->i18n('issue_tracker_edit') . ($isKnowledge ? ' (E)' : '')) ?>"><i class="rex-icon fa-pencil" aria-hidden="true"></i><span class="sr-only"><?= $package->i18n('issue_tracker_edit') ?></span></a>
             <?php endif; ?>
-            <?php if ($canChangeStatus && $isKnowledge): ?>
+            <?php if ($canChangeStatus && $isKnowledge && 'info' === $status): ?>
             <form method="post" action="<?= $selfAction ?>" class="it-tb-form" data-confirm="<?= rex_escape($package->i18n('issue_tracker_mail_knowledge_remove_confirm')) ?>">
                 <input type="hidden" name="change_status" value="1" />
                 <input type="hidden" name="status" value="closed" />

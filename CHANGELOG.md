@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.3.0] – 2026-12-01
+
+### Neu
+- **Wissen per Tag:** Themen mit dem Tag „Info“ (Groß-/Kleinschreibung egal) stehen unter **Wissen** – auch wenn sie geschlossen sind. Bisher zählte nur der Status „Info“. Das Tag wird bei Installation und Update angelegt; Export und PDF folgen derselben Regel.
+
 ## [3.2.0] – 2026-12-01
 
 ### Neu: Hinweis nach dem Login

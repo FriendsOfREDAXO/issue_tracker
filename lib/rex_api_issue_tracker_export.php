@@ -148,7 +148,9 @@ class rex_api_issue_tracker_export extends rex_api_function
         $joins = '';
         
         // Status Filter
-        if ($filterStatus && $filterStatus !== '_all_') {
+        if ($filterStatus === 'info') {
+            $where[] = \FriendsOfREDAXO\IssueTracker\Issue::knowledgeCondition();
+        } elseif ($filterStatus && $filterStatus !== '_all_') {
             $where[] = 'status = ' . $sql->escape($filterStatus);
         }
         

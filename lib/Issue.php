@@ -216,6 +216,29 @@ class Issue
         return true;
     }
 
+    /** SQL-Bedingung für das Wissen: Status „Info“ oder Tag „Info“ – mit Tag auch geschlossene Themen */
+    public static function knowledgeCondition(string $alias = 'i'): string
+    {
+        $col = $alias . '.';
+
+        return '(' . $col . "status = 'info' OR EXISTS (SELECT 1 FROM " . rex::getTable('issue_tracker_issue_tags') . ' kit JOIN ' . rex::getTable('issue_tracker_tags') . ' kt ON kt.id = kit.tag_id WHERE kit.issue_id = ' . $col . "id AND LOWER(kt.name) = 'info'))";
+    }
+
+    /** Gehört das Thema zum Wissen? (Status „Info“ oder Tag „Info“) */
+    public function isKnowledge(): bool
+    {
+        if ('info' === $this->status) {
+            return true;
+        }
+        foreach (Tag::getByIssue($this->id) as $tag) {
+            if ('info' === mb_strtolower($tag->getName())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Löscht das Issue.
      */
