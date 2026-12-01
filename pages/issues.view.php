@@ -6,6 +6,7 @@
  * @package issue_tracker
  */
 
+use FriendsOfREDAXO\IssueTracker\Announcement;
 use FriendsOfREDAXO\IssueTracker\Issue;
 use FriendsOfREDAXO\IssueTracker\Comment;
 use FriendsOfREDAXO\IssueTracker\Attachment;
@@ -55,7 +56,7 @@ if (!PermissionService::canView($issue)) {
 $itViewToken = rex_csrf_token::factory('issue_tracker_view');
 if ('post' === rex_request_method()) {
     $itViewActions = ['toggle_checklist', 'delete_comment', 'edit_comment', 'toggle_pin', 'toggle_solution', 'add_tag', 'remove_tag',
-        'add_comment', 'change_status', 'send_reminder', 'toggle_watch', 'remove_watcher', 'add_watchers'];
+        'add_comment', 'change_status', 'send_reminder', 'toggle_watch', 'remove_watcher', 'add_watchers', 'save_announcement'];
     $itHasAction = in_array(rex_post('func', 'string', ''), ['mark_related', 'unmark_related'], true);
     foreach ($itViewActions as $itKey) {
         $itHasAction = $itHasAction || isset($_POST[$itKey]);
@@ -76,6 +77,21 @@ $itWithToken = static function (string $html) use ($itViewToken): string {
         return (string) preg_replace('/(<form\b[^>]*>)/i', '$1' . $itViewToken->getHiddenField(), $m[0], 1);
     }, $html);
 };
+
+// Hinweis nach dem Login speichern (Admins und Issue-Manager)
+if (1 === rex_post('save_announcement', 'int', 0) && PermissionService::isAdminOrManager()) {
+    $itAnn = Announcement::getByIssue($issue->getId()) ?? new Announcement();
+    $itAnn->issueId = $issue->getId();
+    $itAnn->title = trim(rex_post('announcement_title', 'string', ''));
+    $itAnn->text = trim(rex_post('announcement_text', 'string', ''));
+    $itAnn->active = 1 === rex_post('announcement_active', 'int', 0);
+    $itAnn->validUntil = rex_post('announcement_until', 'string', '');
+    $itAnn->save(PermissionService::getUserId());
+    if (1 === rex_post('announcement_reset', 'int', 0)) {
+        $itAnn->resetReads();
+    }
+    echo rex_view::success($package->i18n($itAnn->active ? 'issue_tracker_announcement_saved_on' : 'issue_tracker_announcement_saved_off'));
+}
 
 // Checklisten-Item umschalten (interaktive Checklisten)
 if (rex_post('toggle_checklist', 'int', 0) === 1) {

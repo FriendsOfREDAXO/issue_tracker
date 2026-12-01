@@ -1126,3 +1126,21 @@ issue_tracker_review_tech_selector = Element (CSS)
 issue_tracker_review_tech_quote = Textausschnitt
 issue_tracker_review_tech_errors = Fehler auf der Seite
 issue_tracker_review_tech_html = HTML-Ausschnitt
+
+# Hinweis nach dem Login
+issue_tracker_announcement = Hinweis nach dem Login
+issue_tracker_announcement_status = aktiv, {0} von {1} Benutzern haben ihn gesehen
+issue_tracker_announcement_info = Alle Backend-Benutzer sehen den Hinweis einmal in einem Fenster, sobald sie das Backend öffnen. Ein Knopf führt zu diesem Thema.
+issue_tracker_announcement_private = Dieses Thema ist privat – wer es nicht sehen darf, bekommt nur Titel und Text ohne Link.
+issue_tracker_announcement_title = Titel
+issue_tracker_announcement_text = Text
+issue_tracker_announcement_until = Anzeigen bis (leer: unbegrenzt)
+issue_tracker_announcement_active = Hinweis anzeigen
+issue_tracker_announcement_reset = Allen noch einmal zeigen ({0} haben ihn schon gesehen)
+issue_tracker_announcement_save = Hinweis speichern
+issue_tracker_announcement_saved_on = Der Hinweis wird allen Benutzern einmal angezeigt.
+issue_tracker_announcement_saved_off = Der Hinweis wird nicht angezeigt.
+issue_tracker_announcement_open = Zum Thema
+issue_tracker_announcement_later = Schließen
+issue_tracker_announcement_ok = Verstanden
+issue_tracker_announcement_note = Der Hinweis erscheint nur einmal. Das Thema bleibt im Issue Tracker.
