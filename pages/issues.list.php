@@ -427,6 +427,8 @@ if ($filterRecentClosed === 1) {
     $where[] = "i.status = 'closed' AND i.closed_at >= " . $escapeSql->escape(date('Y-m-d H:i:s', time() - 7 * 86400));
 } elseif ($filterStatus === '_all_') {
     // Alle Issues anzeigen, kein Status-Filter
+} elseif ($filterStatus === 'info') {
+    $where[] = Issue::knowledgeCondition();
 } elseif ($filterStatus !== '') {
     $where[] = 'i.status = ' . $escapeSql->escape($filterStatus);
 } else {

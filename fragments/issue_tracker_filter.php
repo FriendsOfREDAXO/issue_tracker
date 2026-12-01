@@ -84,7 +84,7 @@ $fav = rex_sql::factory()->getArray(
     . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND i.status = 'closed' AND i.closed_at >= " . rex_sql::factory()->escape(date('Y-m-d H:i:s', time() - 7 * 86400)) . ') AS recent_closed,'
     . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis) AS all_issues"
 )[0] ?? [];
-$byKnowledgeCategory = $count('SELECT i.category AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND i.status = 'info' GROUP BY i.category");
+$byKnowledgeCategory = $count('SELECT i.category AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND " . \FriendsOfREDAXO\IssueTracker\Issue::knowledgeCondition() . ' GROUP BY i.category');
 $unreadMessages = \FriendsOfREDAXO\IssueTracker\Message::getUnreadCount($userId);
 
 $projects = Project::getAll($userId);
@@ -302,7 +302,7 @@ $savedFilterTokenField = rex_csrf_token::factory('issue_tracker_saved_filter')->
 
     <?php ob_start(); ?>
         <ul class="it-mbx-list">
-            <?= $item($package->i18n('issue_tracker_mail_knowledge_all'), ['filter_status' => 'info'], $fa('fa-book'), $byStatus['info'] ?? 0) ?>
+            <?= $item($package->i18n('issue_tracker_mail_knowledge_all'), ['filter_status' => 'info'], $fa('fa-book'), array_sum($byKnowledgeCategory)) ?>
         </ul>
         <?php if (count(array_filter(array_keys($byKnowledgeCategory), static fn ($k) => $k !== '')) > 0): ob_start(); ?>
         <ul class="it-mbx-list">

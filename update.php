@@ -83,6 +83,7 @@ $defaultTagsList = [
     ['name' => 'Feature',   'color' => '#28a745'],
     ['name' => 'Docs',      'color' => '#17a2b8'],
     ['name' => 'Good Idea', 'color' => '#fd7e14'],
+    ['name' => 'Info',      'color' => '#2a6aa8'],
 ];
 foreach ($defaultTagsList as $tagData) {
     $tagCheck = rex_sql::factory();
