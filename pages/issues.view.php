@@ -56,7 +56,7 @@ if (!PermissionService::canView($issue)) {
 $itViewToken = rex_csrf_token::factory('issue_tracker_view');
 if ('post' === rex_request_method()) {
     $itViewActions = ['toggle_checklist', 'delete_comment', 'edit_comment', 'toggle_pin', 'toggle_solution', 'add_tag', 'remove_tag',
-        'add_comment', 'change_status', 'send_reminder', 'toggle_watch', 'remove_watcher', 'add_watchers', 'save_announcement'];
+        'add_comment', 'change_status', 'send_reminder', 'toggle_watch', 'remove_watcher', 'add_watchers', 'save_announcement', 'resend_issue'];
     $itHasAction = in_array(rex_post('func', 'string', ''), ['mark_related', 'unmark_related'], true);
     foreach ($itViewActions as $itKey) {
         $itHasAction = $itHasAction || isset($_POST[$itKey]);
@@ -486,6 +486,29 @@ if (rex_post('change_status', 'int', 0) === 1) {
         }
     } else {
         echo rex_view::warning($package->i18n('issue_tracker_no_permission'));
+    }
+}
+
+// Thema erneut per E-Mail senden (nur Admins)
+if (1 === rex_post('resend_issue', 'int', 0) && PermissionService::isAdmin()) {
+    $itAudience = rex_post('resend_audience', 'string', 'me');
+    $itAudience = in_array($itAudience, ['all', 'involved', 'me'], true) ? $itAudience : 'me';
+    $itLast = NotificationService::getLastResend($issue->getId());
+    if ('me' !== $itAudience && null !== $itLast && strtotime($itLast) > time() - 120) {
+        // Schutz vor doppeltem Absenden (Neuladen der Seite)
+        echo rex_view::warning($package->i18n('issue_tracker_resend_wait'));
+    } else {
+        $itResult = NotificationService::resendIssue($issue, $itAudience, PermissionService::getUserId(), rex_post('resend_note', 'string', ''));
+        if (null === $itResult) {
+            echo rex_view::error($package->i18n('issue_tracker_resend_off'));
+        } elseif (0 === $itResult[0]) {
+            echo rex_view::error($package->i18n('issue_tracker_resend_none'));
+        } else {
+            echo rex_view::success($package->i18n('issue_tracker_resend_done', $itResult[0]));
+            if ($itResult[1] > 0) {
+                echo rex_view::warning($package->i18n('issue_tracker_resend_failed', $itResult[1]));
+            }
+        }
     }
 }
 

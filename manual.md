@@ -116,6 +116,10 @@ Admins und Issue-Manager können auf ein Thema aufmerksam machen: Thema öffnen,
 
 Alle Backend-Benutzer sehen den Hinweis einmal in einem Fenster, sobald sie das Backend öffnen. „Zum Thema“ führt direkt hierher. Am Thema steht, wie viele ihn schon gesehen haben.
 
+## Erneut per E-Mail senden
+
+Admins können ein Thema noch einmal verschicken, zum Beispiel nach einer Änderung: im Thema **Erneut per E-Mail senden** aufklappen, Empfänger wählen, bei Bedarf eine Nachricht dazuschreiben, senden. Am besten zuerst „nur an mich (Test)“. Ändern allein verschickt nichts.
+
 ## Wissen
 
 Wissenseinträge sind Anleitungen und Hinweise für alle Benutzer (Status „Info“ oder Tag „Info“; mit dem Tag bleiben sie auch geschlossen gelistet). Sie stehen in der Seitenleiste unter **Wissen**, sortiert nach Kategorie.

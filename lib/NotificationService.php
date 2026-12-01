@@ -10,8 +10,10 @@ namespace FriendsOfREDAXO\IssueTracker;
 
 use Exception;
 use rex;
+use rex_i18n;
 use rex_logger;
 use rex_mailer;
+use rex_markdown;
 use rex_sql;
 use rex_url;
 use rex_user;
@@ -1476,6 +1478,100 @@ class NotificationService
         }
 
         return $result;
+    }
+
+    /**
+     * Empfänger für das erneute Senden eines Themas: 'all' (alle Benutzer des Issue Trackers), 'involved' (Beteiligte)
+     * oder 'me' (Testmail an den Absender). Nur mit E-Mail-Adresse und nach den Benachrichtigungs-Einstellungen;
+     * private Themen nur an Benutzer, die sie sehen dürfen.
+     *
+     * @return list<rex_user>
+     */
+    public static function getResendRecipients(Issue $issue, string $audience, int $senderId): array
+    {
+        if ('me' === $audience) {
+            $user = rex_user::get($senderId);
+
+            return $user && $user->getValue('email') ? [$user] : [];
+        }
+        $users = 'involved' === $audience ? self::getInvolvedUsers($issue, 'email_on_comment', $senderId) : self::getAllIssueTrackerUsers(true);
+        $out = [];
+        foreach ($users as $user) {
+            $id = (int) $user->getId();
+            if ($id === $senderId || ('all' === $audience && !self::hasNotificationEnabled($id, 'email_on_new'))) {
+                continue;
+            }
+            if ($issue->getIsPrivate() && !$user->isAdmin() && !$user->hasPerm('issue_tracker[issue_manager]') && !in_array($id, [$issue->getCreatedBy(), $issue->getAssignedUserId()], true)) {
+                continue;
+            }
+            $out[$id] = $user;
+        }
+
+        return array_values($out);
+    }
+
+    /** Benutzer des Issue Trackers ohne E-Mail-Adresse (werden beim erneuten Senden nicht erreicht) */
+    public static function countUsersWithoutEmail(): int
+    {
+        return count(self::getAllIssueTrackerUsers()) - count(self::getAllIssueTrackerUsers(true));
+    }
+
+    /**
+     * Thema mit aktuellem Text erneut per E-Mail senden (nur Admins).
+     *
+     * @return array{int, int}|null [gesendet, fehlgeschlagen]; null = E-Mails abgeschaltet
+     */
+    public static function resendIssue(Issue $issue, string $audience, int $senderId, string $note = ''): ?array
+    {
+        if (!self::isEmailEnabled()) {
+            return null;
+        }
+        $sent = $failed = 0;
+        foreach (self::getResendRecipients($issue, $audience, $senderId) as $user) {
+            $lang = self::getRecipientLang($user);
+            $subject = ('en' === $lang ? 'Updated: ' : 'Aktualisiert: ') . $issue->getTitle();
+            self::sendMail($user->getValue('email'), $subject, self::getResendBody($issue, $user, $subject, $note, $lang)) ? ++$sent : ++$failed;
+        }
+        if ($sent > 0 && 'me' !== $audience) {
+            HistoryService::add($issue->getId(), $senderId, 'resent', 'resend', null, (string) $sent);
+        }
+
+        return [$sent, $failed];
+    }
+
+    /** Zeitpunkt des letzten erneuten Sendens (ohne Testmails) */
+    public static function getLastResend(int $issueId): ?string
+    {
+        $row = rex_sql::factory()->getArray('SELECT MAX(created_at) t FROM ' . rex::getTable('issue_tracker_history') . ' WHERE issue_id = ? AND action = "resent"', [$issueId])[0] ?? null;
+
+        return $row ? $row['t'] : null;
+    }
+
+    private static function getResendBody(Issue $issue, rex_user $recipient, string $subject, string $note, string $lang): string
+    {
+        $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . self::createEmailToken($issue->getId());
+        // Markdown ohne HTML; Links auf Backend-Seiten brauchen in der E-Mail die volle Adresse
+        $markdown = static fn (string $text): string => rex_markdown::factory()->parse(str_replace(['&', '<'], ['&amp;', '&lt;'], $text));
+        $host = (string) preg_replace('#^(https?://[^/]+).*$#i', '$1', rex::getServer());
+        $backend = $host . rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/redaxo/index.php'))), '/') . '/';
+        $html = $markdown(ContentRenderer::stripSpentCommand($issue->getDescription()));
+        $html = (string) preg_replace_callback('#<a href="([^"]*)"#', static function (array $m) use ($backend): string {
+            if (str_starts_with($m[1], 'index.php?page=')) {
+                return '<a href="' . $backend . $m[1] . '"';
+            }
+
+            return preg_match('#^(https?://|mailto:)#i', $m[1]) ? $m[0] : '<a';
+        }, $html);
+        $en = 'en' === $lang;
+        $noteHtml = '' !== trim($note) ? '<div style="margin:0 0 18px;padding:12px 16px;border-left:4px solid #2a6aa8;background:#f1f5fa;">' . nl2br(rex_escape(trim($note))) . '</div>' : '';
+
+        return EmailTemplateService::getHtmlWrapper(
+            '<p>' . ($en ? 'Hello' : 'Hallo') . ' ' . rex_escape((string) $recipient->getValue('name')) . ',</p>' . $noteHtml
+            . '<h2 style="margin:0 0 12px;">' . rex_escape($issue->getTitle()) . '</h2>' . $html
+            . '<p style="margin:24px 0 6px;"><a href="' . rex_escape($url) . '" style="display:inline-block;padding:12px 22px;border-radius:4px;background:#2a6aa8;color:#ffffff;text-decoration:none;font-weight:bold;">' . ($en ? 'Open issue' : 'Thema öffnen') . '</a></p>'
+            . '<p style="font-size:12px;color:#666666;">' . ($en ? 'This link can be used once and is valid for 30 days.' : 'Dieser Link ist einmal verwendbar und 30 Tage gültig.') . '</p>',
+            rex_escape($subject),
+        );
     }
 
     /**
