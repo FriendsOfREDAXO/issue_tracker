@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.4.0] – 2026-12-01
+
+### Neu
+- **Erneut per E-Mail senden** (nur Admins): Ein Thema mit dem aktuellen Text noch einmal verschicken – als Test an sich selbst, an Beteiligte oder an alle Benutzer des Issue Trackers, mit optionaler Nachricht. Die Anzahl der Empfänger und der Benutzer ohne E-Mail-Adresse steht dabei. Benachrichtigungs-Einstellungen und private Themen werden beachtet, der Versand steht im Aktivitätsverlauf.
+- Die E-Mail gibt den Text formatiert aus (Markdown ohne HTML), Links auf Backend-Seiten haben die volle Adresse.
+
+### Behoben
+- Erinnerungen zu Themen mit Fälligkeitsdatum brachen mit einem Fehler ab (fehlender Import).
+
 ## [3.3.2] – 2026-12-01
 
 ### Geändert

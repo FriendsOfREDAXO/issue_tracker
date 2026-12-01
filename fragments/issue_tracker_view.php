@@ -593,6 +593,33 @@ $relatedIssues = $issue->getDuplicates();
             </details>
             <?php endif; ?>
 
+            <?php if ($currentUser->isAdmin()):
+                $rsAll = count(\FriendsOfREDAXO\IssueTracker\NotificationService::getResendRecipients($issue, 'all', (int) $currentUser->getId()));
+                $rsInvolved = count(\FriendsOfREDAXO\IssueTracker\NotificationService::getResendRecipients($issue, 'involved', (int) $currentUser->getId()));
+                $rsMissing = \FriendsOfREDAXO\IssueTracker\NotificationService::countUsersWithoutEmail();
+                $rsLast = \FriendsOfREDAXO\IssueTracker\NotificationService::getLastResend($issue->getId());
+            ?>
+            <details class="it-disclosure" data-it-sec="pane_resend"<?= $uiOpen('pane_resend') ?>>
+                <summary><i class="rex-icon fa-envelope-o" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_resend') ?></summary>
+                <div class="it-disclosure-body">
+                    <form method="post" action="<?= $selfAction ?>" data-confirm="<?= rex_escape($package->i18n('issue_tracker_resend_confirm')) ?>">
+                        <input type="hidden" name="resend_issue" value="1" />
+                        <p class="it-muted-text"><?= $package->i18n('issue_tracker_resend_info') ?></p>
+                        <fieldset>
+                            <legend class="sr-only"><?= $package->i18n('issue_tracker_resend_audience') ?></legend>
+                            <div class="radio"><label><input type="radio" name="resend_audience" value="me" checked /> <?= $package->i18n('issue_tracker_resend_me') ?></label></div>
+                            <div class="radio"><label><input type="radio" name="resend_audience" value="involved"<?= $rsInvolved > 0 ? '' : ' disabled' ?> /> <?= $package->i18n('issue_tracker_resend_involved', $rsInvolved) ?></label></div>
+                            <div class="radio"><label><input type="radio" name="resend_audience" value="all"<?= $rsAll > 0 ? '' : ' disabled' ?> /> <?= $package->i18n('issue_tracker_resend_all', $rsAll) ?></label></div>
+                        </fieldset>
+                        <?php if ($rsMissing > 0): ?><p class="it-muted-text"><?= $package->i18n('issue_tracker_resend_missing', $rsMissing) ?></p><?php endif; ?>
+                        <div class="form-group"><label for="it-resend-note"><?= $package->i18n('issue_tracker_resend_note') ?></label><textarea class="form-control" id="it-resend-note" name="resend_note" rows="3" maxlength="2000"></textarea></div>
+                        <button type="submit" class="btn btn-default btn-sm"><i class="rex-icon fa-envelope-o" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_resend_send') ?></button>
+                        <?php if ($rsLast): ?><small class="it-muted-text"><?= $package->i18n('issue_tracker_resend_last', (new DateTime($rsLast))->format('d.m.Y H:i')) ?></small><?php endif; ?>
+                    </form>
+                </div>
+            </details>
+            <?php endif; ?>
+
             <?php if ($currentUser->isAdmin()): ?>
             <details class="it-disclosure" data-it-sec="pane_related"<?= $uiOpen('pane_related') ?>>
                 <summary><i class="rex-icon fa-link" aria-hidden="true"></i> <?= $package->i18n($relatedTo === null ? 'issue_tracker_mark_as_related' : 'issue_tracker_related_info') ?></summary>
