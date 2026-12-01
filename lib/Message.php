@@ -601,23 +601,15 @@ class Message
             return;
         }
 
-        // Absender-Name laden
-        $settingsSql->setQuery(
-            'SELECT setting_value FROM ' . rex::getTable('issue_tracker_settings') . ' WHERE setting_key = ?',
-            ['email_from_name']
-        );
-        $fromName = $settingsSql->getRows() > 0 ? $settingsSql->getValue('setting_value') : 'Issue Tracker';
-
         $package = rex_addon::get('issue_tracker');
         $sender = $this->getSender();
         $senderName = $sender ? ($sender->getName() ?: $sender->getLogin()) : 'Unbekannt';
 
         // E-Mail-Betreff - Platzhalter werden von i18n() automatisch ersetzt
-        $emailSubject = $package->i18n('issue_tracker_email_new_message_subject', $senderName, $this->subject);
+        $emailSubject = html_entity_decode($package->i18n('issue_tracker_email_new_message_subject', $senderName, $this->subject), ENT_QUOTES, 'UTF-8');
 
         // E-Mail-Body erstellen
-        $body = '<html><body>';
-        $body .= '<h2>' . $package->i18n('issue_tracker_email_new_message_title') . '</h2>';
+        $body = '<h2>' . $package->i18n('issue_tracker_email_new_message_title') . '</h2>';
         $body .= '<table style="border-collapse: collapse; width: 100%;">';
         $body .= '<tr><td style="padding: 8px; border-bottom: 1px solid #ddd;"><strong>' . $package->i18n('issue_tracker_from') . ':</strong></td>';
         $body .= '<td style="padding: 8px; border-bottom: 1px solid #ddd;">' . rex_escape($senderName) . '</td></tr>';
@@ -651,31 +643,6 @@ class Message
         $body .= $package->i18n('issue_tracker_email_link_one_time');
         $body .= '</p>';
 
-        $body .= '</body></html>';
-
-        // Absender-E-Mail aus Addon-Einstellungen laden, Fallback auf PHPMailer-Config
-        $settingsSql->setQuery(
-            'SELECT setting_value FROM ' . rex::getTable('issue_tracker_settings') . ' WHERE setting_key = ?',
-            ['email_from_address']
-        );
-
-        // E-Mail senden
-        try {
-            $mail = new rex_mailer();
-            $mail->isHTML(true);
-            $mail->CharSet = 'UTF-8';
-            $mail->Subject = $emailSubject;
-            $mail->Body = $body;
-            $mail->AltBody = strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $body));
-
-            $fromAddress = $settingsSql->getRows() > 0 && $settingsSql->getValue('setting_value') !== '' ? $settingsSql->getValue('setting_value') : $mail->From;
-            $fromName = $fromName !== '' ? $fromName : $mail->FromName;
-            $mail->setFrom($fromAddress, $fromName);
-            $mail->addAddress($recipient->getValue('email'), $recipient->getName() ?: $recipient->getLogin());
-            $mail->send();
-        } catch (\Exception $e) {
-            // Fehler loggen, aber nicht werfen
-            rex_logger::logException($e);
-        }
+        NotificationService::sendMail((string) $recipient->getValue('email'), $emailSubject, $body);
     }
 }

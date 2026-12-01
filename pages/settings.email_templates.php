@@ -63,25 +63,12 @@ if (rex_post('test_template', 'string', '') !== '' && \FriendsOfREDAXO\IssueTrac
                 $templateContent = str_replace('{{' . $key . '}}', $value, $templateContent);
             }
             
-            // HTML-Wrapper hinzufügen falls nötig
-            if (false === strpos($templateContent, '<!DOCTYPE html>')) {
-                $templateContent = EmailTemplateService::getHtmlWrapper($templateContent, 'Test: ' . $package->i18n('issue_tracker_template_' . $templateType));
-            }
-            
             // E-Mail senden
             try {
-                $mail = new rex_mailer();
-                $mail->setFrom(rex::getProperty('server'), 'REDAXO Issue Tracker (Test)');
-                $mail->addAddress($testEmail);
-                $mail->Subject = '[TEST] ' . $package->i18n('issue_tracker_template_' . $templateType);
-                $mail->isHTML(true);
-                $mail->Body = $templateContent;
-                $mail->AltBody = strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $templateContent));
-                
-                if ($mail->send()) {
+                if (NotificationService::sendMail($testEmail, '[TEST] ' . $package->i18n('issue_tracker_template_' . $templateType), $templateContent)) {
                     echo rex_view::success($package->i18n('issue_tracker_test_email_sent', $testEmail));
                 } else {
-                    echo rex_view::error($package->i18n('issue_tracker_test_email_failed') . ': ' . $mail->ErrorInfo);
+                    echo rex_view::error($package->i18n('issue_tracker_test_email_failed'));
                 }
             } catch (Exception $e) {
                 echo rex_view::error($package->i18n('issue_tracker_test_email_failed') . ': ' . $e->getMessage());
