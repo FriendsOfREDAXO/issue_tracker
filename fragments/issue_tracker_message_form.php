@@ -83,10 +83,10 @@ $err = static fn (string $k): bool => !empty($errors[$k]);
         <div class="it-sheet-editor<?= $err('message') ? ' has-error' : '' ?>">
             <?php if ($forwardMessage): ?>
             <label class="it-field-label" for="message-text"><?= $package->i18n('issue_tracker_mail_fwd_note') ?></label>
-            <textarea class="form-control" id="message-text" name="message" rows="5" placeholder="<?= rex_escape($package->i18n('issue_tracker_mail_fwd_note_placeholder')) ?>"><?= rex_escape($prefilledMessage) ?></textarea>
+            <textarea class="form-control" data-it-message-editor id="message-text" name="message" rows="5" placeholder="<?= rex_escape($package->i18n('issue_tracker_mail_fwd_note_placeholder')) ?>"><?= rex_escape($prefilledMessage) ?></textarea>
             <?php else: ?>
             <label class="it-field-label" for="message-text"><?= $package->i18n('issue_tracker_mail_message_text') ?> <span class="it-req"><?= $package->i18n('issue_tracker_mail_required') ?></span></label>
-            <textarea class="form-control" id="message-text" name="message" rows="12" placeholder="<?= rex_escape($package->i18n('issue_tracker_message_placeholder')) ?>" required><?= rex_escape($prefilledMessage) ?></textarea>
+            <textarea class="form-control" data-it-message-editor id="message-text" name="message" rows="12" placeholder="<?= rex_escape($package->i18n('issue_tracker_message_placeholder')) ?>" required><?= rex_escape($prefilledMessage) ?></textarea>
             <?php endif; ?>
         </div>
 
@@ -95,13 +95,13 @@ $err = static fn (string $k): bool => !empty($errors[$k]);
             <p><strong><?= $package->i18n('issue_tracker_mail_fwd_marker') ?></strong></p>
             <p><?= $package->i18n('issue_tracker_from') ?>: <?= rex_escape($forwardMessage->getSenderName()) ?> · <?= $package->i18n('issue_tracker_to') ?>: <?= rex_escape($forwardMessage->getRecipientName()) ?> · <?= $forwardMessage->getCreatedAt()->format('d.m.Y H:i') ?></p>
             <p><?= $package->i18n('issue_tracker_subject') ?>: <?= rex_escape($forwardMessage->getSubject()) ?></p>
-            <?= nl2br(rex_escape($forwardMessage->getMessage())) ?>
+            <?= \FriendsOfREDAXO\IssueTracker\ContentRenderer::renderMessage($forwardMessage->getMessage()) ?>
         </blockquote>
         <?php endif; ?>
         <?php if ($replyToMessage): ?>
         <blockquote class="it-sheet-quote">
             <p><?= $package->i18n('issue_tracker_from') ?>: <?= rex_escape($replyToMessage->getSenderName()) ?> · <?= $replyToMessage->getCreatedAt()->format('d.m.Y H:i') ?></p>
-            <?= nl2br(rex_escape($replyToMessage->getMessage())) ?>
+            <?= \FriendsOfREDAXO\IssueTracker\ContentRenderer::renderMessage($replyToMessage->getMessage()) ?>
         </blockquote>
         <?php endif; ?>
 

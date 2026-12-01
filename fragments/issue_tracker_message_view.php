@@ -5,6 +5,7 @@
  * @var rex_fragment $this
  */
 
+use FriendsOfREDAXO\IssueTracker\ContentRenderer;
 use FriendsOfREDAXO\IssueTracker\UiHelper;
 
 $package = rex_addon::get('issue_tracker');
@@ -46,14 +47,14 @@ $msgToken = rex_csrf_token::factory('issue_tracker_messages');
 $renderBody = static function (string $text): string {
     // Trennzeile sprachunabhängig erkennen ("---------- Weitergeleitete Nachricht ----------" / "Forwarded message" …)
     if (!preg_match('/^-{10} [^\n]{1,60} -{10}$/mu', $text, $m, PREG_OFFSET_CAPTURE)) {
-        return nl2br(rex_escape($text));
+        return ContentRenderer::renderMessage($text);
     }
     $pos = (int) $m[0][1];
     $note = trim(substr($text, 0, $pos));
     $quote = substr($text, $pos + strlen($m[0][0]));
     $quote = (string) preg_replace('/^> ?/m', '', $quote);
-    return ($note !== '' ? '<p>' . nl2br(rex_escape($note)) . '</p>' : '')
-        . '<blockquote class="it-quote"><p class="it-quote-head">' . rex_escape(rex_i18n::msg('issue_tracker_mail_fwd_marker')) . '</p>' . nl2br(rex_escape(trim($quote))) . '</blockquote>';
+    return ($note !== '' ? ContentRenderer::renderMessage($note) : '')
+        . '<blockquote class="it-quote"><p class="it-quote-head">' . rex_escape(rex_i18n::msg('issue_tracker_mail_fwd_marker')) . '</p>' . ContentRenderer::renderMessage($quote) . '</blockquote>';
 };
 
 // Re: nur einmal hinzufügen - bestehende Re: Prefixe entfernen
@@ -126,7 +127,7 @@ $replySubject = 'Re: ' . preg_replace('/^(Re:\s*)+/i', '', $message->getSubject(
                 <input type="hidden" name="recipient_id" value="<?= $partnerId ?>" />
                 <input type="hidden" name="subject" value="<?= rex_escape($replySubject) ?>" />
                 <label class="sr-only" for="replyMessage"><?= $package->i18n('issue_tracker_message') ?></label>
-                <textarea class="form-control" id="replyMessage" name="message" rows="5" placeholder="<?= rex_escape($package->i18n('issue_tracker_message_placeholder')) ?>" required></textarea>
+                <textarea class="form-control" data-it-message-editor id="replyMessage" name="message" rows="5" placeholder="<?= rex_escape($package->i18n('issue_tracker_message_placeholder')) ?>" required></textarea>
                 <div class="it-compose-row">
                     <span class="it-compose-help"><?= $package->i18n('issue_tracker_subject') ?>: <?= rex_escape($replySubject) ?></span>
                     <button type="submit" class="btn btn-primary it-btn-primary it-compose-send"><?= $package->i18n('issue_tracker_mail_send_reply') ?></button>

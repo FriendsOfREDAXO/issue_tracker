@@ -38,6 +38,57 @@ class ContentRenderer
     }
 
     /**
+     * Private Nachricht: Markdown ohne HTML, einfache Zeilenumbrüche bleiben erhalten.
+     * Nur Internetadressen, E-Mail und Backend-Seiten werden verlinkt, Bilder nur als Verweis ausgegeben
+     * (sonst könnte ein fremder Server das Lesen der Nachricht mitbekommen).
+     *
+     * @param string $backend Adresse des Backends für E-Mails, dort brauchen Backend-Links die volle Adresse
+     */
+    public static function renderMessage(string $text, string $backend = ''): string
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", trim($text));
+        // „#14 …“ am Zeilenanfang ist ein Verweis auf ein Thema, keine Überschrift
+        $text = (string) preg_replace('/^(\s{0,3})#(?=\d)/m', '$1\\\\#', $text);
+        $html = \rex_markdown::factory()->parse(str_replace('<', '&lt;', $text));
+
+        // in Code kodiert Markdown selbst noch einmal
+        $html = (string) preg_replace_callback('#<code[^>]*>.*?</code>#s', static fn (array $m): string => str_replace('&amp;lt;', '&lt;', $m[0]), $html);
+        $html = (string) preg_replace_callback('#<img\b[^>]*>#i', static function (array $m): string {
+            $src = preg_match('#\bsrc="(https?://[^"]+)"#i', $m[0], $s) ? $s[1] : '';
+            $alt = preg_match('#\balt="([^"]*)"#i', $m[0], $a) ? $a[1] : '';
+            if ('' === $src) {
+                return $alt;
+            }
+
+            return '<a href="' . $src . '">' . ('' !== $alt ? $alt : $src) . '</a>';
+        }, $html);
+        $html = (string) preg_replace_callback('#<a href="([^"]*)"#', static function (array $m) use ($backend): string {
+            if (str_starts_with($m[1], 'index.php?page=')) {
+                return '<a href="' . $backend . $m[1] . '"';
+            }
+            if (preg_match('#^https?://#i', $m[1])) {
+                return '<a href="' . $m[1] . '" target="_blank" rel="noopener noreferrer"';
+            }
+
+            return str_starts_with(strtolower($m[1]), 'mailto:') ? $m[0] : '<a';
+        }, $html);
+
+        return '' === $backend ? self::linkIssueRefs($html) : $html;
+    }
+
+    /** Klartext aus Markdown für Vorschauen */
+    public static function plainText(string $text): string
+    {
+        $text = (string) preg_replace('/```.*?```/s', ' ', $text);
+        $text = (string) preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $text);
+        $text = (string) preg_replace('/^\s{0,3}(#{1,6}\s|>|[-*+]\s+\[[ xX]\]|[-*+]\s|\d+\.\s)\s*/m', '', $text);
+        $text = str_replace(['**', '__', '`', '~~'], '', $text);
+        $text = (string) preg_replace('/(?<![\w*])\*([^*\n]+)\*(?![\w*])/u', '$1', $text);
+
+        return trim((string) preg_replace('/\s+/u', ' ', strip_tags($text)));
+    }
+
+    /**
      * Ersetzt #42 außerhalb von Code-Blöcken und Links mit Backend-Links.
      */
     private static function linkIssueRefs(string $html): string
@@ -56,7 +107,7 @@ class ContentRenderer
                 // Freies Segment: #42 ersetzen – nur wenn von Nicht-Wortzeichen umgeben
                 // (verhindert Treffer in foo#1 oder #1bar, aber matcht "fixes #42." oder "siehe #7")
                 $result .= preg_replace_callback(
-                    '/(?<!\w)#(\d+)(?!\w)/',
+                    '/(?<![\w&])#(\d+)(?!\w)/',
                     static function (array $m): string {
                         $refId = (int) $m[1];
                         // false = rohe URL (mit &), rex_escape kodiert dann korrekt zu &amp; im href-Attribut

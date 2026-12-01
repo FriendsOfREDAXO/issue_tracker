@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.6.0] – 2026-12-02
+
+### Neu
+- **Markdown in privaten Nachrichten:** Überschriften, Listen, Hervorhebungen, Zitate und Links werden formatiert angezeigt – in der Unterhaltung, beim Antworten und Weiterleiten und in der E-Mail mit vollem Text. Zum Schreiben steht derselbe Editor bereit wie bei Kommentaren. Internetadressen sind anklickbar, `#14` verweist auf das Thema.
+- HTML in Nachrichten wird als Text angezeigt. Verlinkt werden nur Internetadressen, E-Mail und Backend-Seiten, Bilder erscheinen als Verweis und werden nicht von fremden Servern geladen.
+
+### Geändert
+- Die Vorschau in der Nachrichtenliste zeigt Klartext ohne Markdown-Zeichen.
+- Überschriften, Zitate und Tabellen in Nachrichten und Kommentaren sind unabhängig vom Stil der Website und im Dunkelmodus lesbar.
+
+### Behoben
+- Kodierte Zeichen wie `&#40;` wurden in Themen und Kommentaren als Verweis auf ein Thema dargestellt.
+
 ## [3.5.1] – 2026-12-01
 
 ### Behoben
