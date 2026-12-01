@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.2.0] – 2026-12-01
+
+### Neu: Hinweis nach dem Login
+- Admins und Issue-Manager schalten an einem Thema den **Hinweis nach dem Login** ein (Titel, Text, optionales Enddatum). Alle Backend-Benutzer sehen ihn **genau einmal** in einem Fenster, sobald sie das Backend öffnen; ein Knopf führt zum Thema.
+- Benutzer ohne Zugriff auf den Issue Tracker oder auf das private Thema sehen Titel und Text ohne Link.
+- Am Thema steht, wie viele Benutzer den Hinweis gesehen haben; er lässt sich allen noch einmal zeigen.
+- Neue Tabellen `rex_issue_tracker_announcements` und `rex_issue_tracker_announcement_reads` (werden beim Update angelegt).
+
 ## [3.1.0] – 2026-11-29
 
 ### Review: technischer Kontext und robuste Bildschirmausschnitte

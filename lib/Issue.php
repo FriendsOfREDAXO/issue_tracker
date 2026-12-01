@@ -225,6 +225,7 @@ class Issue
             return false;
         }
 
+        Announcement::deleteByIssue($this->id);
         $sql = rex_sql::factory();
         $sql->setQuery('DELETE FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE id = ?', [$this->id]);
 

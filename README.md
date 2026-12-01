@@ -193,7 +193,7 @@ Bei der Installation werden die Media-Manager-Typen `issue_tracker_attachment` (
 |---|---|
 | `issue_tracker[]` | Zugriff auf den Issue Tracker |
 | `issue_tracker[issuer]` | Themen anlegen und kommentieren |
-| `issue_tracker[issue_manager]` | alle Themen bearbeiten und löschen, Wissen pflegen, Projekte und Review-Runden anlegen |
+| `issue_tracker[issue_manager]` | alle Themen bearbeiten und löschen, Wissen pflegen, Projekte und Review-Runden anlegen, Hinweis nach dem Login |
 | `admin` | Vollzugriff inkl. Einstellungen, private Themen, Rundschreiben |
 
 ### Einstellungen
@@ -224,6 +224,7 @@ Eine ausführliche Anleitung für Redakteure steht im Backend unter **Hilfe** ([
 | `rex_issue_tracker_watchers`, `…_mentions`, `…_reminders` | Beobachter, Erwähnungen, Erinnerungen |
 | `rex_issue_tracker_time_entries` | Zeiterfassung (`/spent`) |
 | `rex_issue_tracker_saved_filters`, `…_notifications`, `…_settings`, `…_email_tokens` | Filter, Benachrichtigungen, Einstellungen, Deep-Link-Token |
+| `rex_issue_tracker_announcements`, `…_announcement_reads` | Hinweise nach dem Login und wer sie gesehen hat |
 | `rex_issue_tracker_review_rounds` | Review-Runden |
 | `rex_issue_tracker_review_participants` | Teilnehmende (Backend-Benutzer und Gäste) |
 | `rex_issue_tracker_review_links` | persönliche Links der Gäste (nur Hash) |

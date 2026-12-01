@@ -358,3 +358,26 @@ rex_sql_table::get(rex::getTable('issue_tracker_review_hits'))
     ->ensureColumn(new rex_sql_column('created_at', 'datetime'))
     ->ensureIndex(new rex_sql_index('actor_action', ['actor', 'action', 'created_at']))
     ->ensure();
+
+// Hinweise nach dem Login: ein Thema, auf das alle Backend-Benutzer einmal aufmerksam gemacht werden
+rex_sql_table::get(rex::getTable('issue_tracker_announcements'))
+    ->ensurePrimaryIdColumn()
+    ->ensureColumn(new rex_sql_column('issue_id', 'int(10) unsigned'))
+    ->ensureColumn(new rex_sql_column('title', 'varchar(191)', false, ''))
+    ->ensureColumn(new rex_sql_column('text', 'text', true))
+    ->ensureColumn(new rex_sql_column('active', 'tinyint(1)', false, '0'))
+    ->ensureColumn(new rex_sql_column('valid_until', 'date', true))
+    ->ensureColumn(new rex_sql_column('updated_by', 'int(10) unsigned', false, '0'))
+    ->ensureColumn(new rex_sql_column('created_at', 'datetime'))
+    ->ensureColumn(new rex_sql_column('updated_at', 'datetime'))
+    ->ensureIndex(new rex_sql_index('issue_id', ['issue_id'], rex_sql_index::UNIQUE))
+    ->ensureIndex(new rex_sql_index('active', ['active']))
+    ->ensure();
+
+rex_sql_table::get(rex::getTable('issue_tracker_announcement_reads'))
+    ->ensurePrimaryIdColumn()
+    ->ensureColumn(new rex_sql_column('announcement_id', 'int(10) unsigned'))
+    ->ensureColumn(new rex_sql_column('user_id', 'int(10) unsigned'))
+    ->ensureColumn(new rex_sql_column('read_at', 'datetime'))
+    ->ensureIndex(new rex_sql_index('announcement_user', ['announcement_id', 'user_id'], rex_sql_index::UNIQUE))
+    ->ensure();

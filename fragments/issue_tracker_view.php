@@ -384,6 +384,25 @@ $relatedIssues = $issue->getDuplicates();
 
         <?= $renderAttachments($attachments, 'issue-' . $issue->getId()) ?>
 
+        <?php if (PermissionService::isAdminOrManager()): // Hinweis nach dem Login
+            $ann = \FriendsOfREDAXO\IssueTracker\Announcement::getByIssue($issue->getId());
+            [$annSeen, $annUsers] = $ann ? $ann->progress() : [0, 0];
+        ?>
+        <details class="it-disclosure it-ann-admin">
+            <summary><i class="rex-icon fa-bullhorn" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_announcement') ?><?php if ($ann && $ann->active): ?> <span class="it-badge it-badge--ok"><?= $package->i18n('issue_tracker_announcement_status', $annSeen, $annUsers) ?></span><?php endif; ?></summary>
+            <form method="post" action="<?= $selfAction ?>">
+                <input type="hidden" name="save_announcement" value="1" />
+                <p class="help-block"><?= $package->i18n('issue_tracker_announcement_info') ?><?= $issue->getIsPrivate() ? ' <strong>' . $package->i18n('issue_tracker_announcement_private') . '</strong>' : '' ?></p>
+                <div class="form-group"><label for="it-ann-title-field"><?= $package->i18n('issue_tracker_announcement_title') ?></label><input class="form-control" id="it-ann-title-field" name="announcement_title" maxlength="190" value="<?= rex_escape($ann ? $ann->title : $issue->getTitle()) ?>" /></div>
+                <div class="form-group"><label for="it-ann-text-field"><?= $package->i18n('issue_tracker_announcement_text') ?></label><textarea class="form-control" id="it-ann-text-field" name="announcement_text" rows="5"><?= rex_escape($ann ? $ann->text : '') ?></textarea></div>
+                <div class="form-group"><label for="it-ann-until-field"><?= $package->i18n('issue_tracker_announcement_until') ?></label><input class="form-control" id="it-ann-until-field" type="date" name="announcement_until" value="<?= rex_escape($ann ? $ann->validUntil : '') ?>" /></div>
+                <div class="checkbox"><label><input type="checkbox" name="announcement_active" value="1"<?= $ann && $ann->active ? ' checked' : '' ?> /> <?= $package->i18n('issue_tracker_announcement_active') ?></label></div>
+                <?php if ($ann && $annSeen > 0): ?><div class="checkbox"><label><input type="checkbox" name="announcement_reset" value="1" /> <?= $package->i18n('issue_tracker_announcement_reset', $annSeen) ?></label></div><?php endif; ?>
+                <div class="it-form-actions"><button type="submit" class="btn btn-save"><?= $package->i18n('issue_tracker_announcement_save') ?></button></div>
+            </form>
+        </details>
+        <?php endif; ?>
+
         <dl class="it-rp-facts">
             <?php
             // Betroffene Seite: Artikel aus der Struktur (Ansehen/Bearbeiten) oder freie Adresse

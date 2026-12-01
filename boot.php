@@ -98,6 +98,37 @@ if (rex::isBackend() && rex::getUser() && \FriendsOfREDAXO\IssueTracker\AppShell
     });
 }
 
+// Hinweis nach dem Login: einmal je Benutzer, auf der ersten gewöhnlichen Backend-Seite (nicht in Popups, PJAX, Anmeldung)
+if (rex::isBackend() && rex::getUser()) {
+    $itAnnAddon = $this;
+    rex_extension::register('PAGE_CHECKED', static function () use ($itAnnAddon) {
+        $current = rex_be_controller::getCurrentPageObject();
+        $user = rex::getUser();
+        if (!$current || !$user || 'login' === rex_be_controller::getCurrentPage() || $current->isPopup() || !$current->hasLayout() || !$current->hasNavigation()
+            || rex_request::isXmlHttpRequest() || rex_request::isPJAXRequest() || rex_get('rex-api-call', 'string', '') !== '') {
+            return;
+        }
+        $announcement = \FriendsOfREDAXO\IssueTracker\Announcement::nextFor($user);
+        // Auf dem Thema selbst gilt der Hinweis als gesehen
+        if ($announcement && 'issue_tracker' === rex_be_controller::getCurrentPagePart(1) && rex_request('issue_id', 'int', 0) === $announcement->issueId) {
+            if (!rex::getImpersonator()) {
+                $announcement->markSeen($user->getId());
+            }
+            return;
+        }
+        if (!$announcement) {
+            return;
+        }
+        rex_view::addCssFile($itAnnAddon->getAssetsUrl('css/it-announcement.css'));
+        rex_view::addJsFile($itAnnAddon->getAssetsUrl('js/it-announcement.js'), [rex_view::JS_IMMUTABLE => true]);
+        rex_extension::register('OUTPUT_FILTER', static function (rex_extension_point $ep) use ($announcement) {
+            $html = (string) $ep->getSubject();
+            $pos = strripos($html, '</body>');
+            return false === $pos ? $html : substr_replace($html, $announcement->dialog(), $pos, 0);
+        });
+    });
+}
+
 // Benutzerdefinierten Menü-Titel setzen
 if (rex::isBackend()) {
     rex_extension::register('PACKAGES_INCLUDED', static function () {

@@ -11,6 +11,10 @@
 // Tabellen in umgekehrter Reihenfolge entfernen (wegen Foreign Keys)
 // Zuerst Tabellen mit Foreign Keys auf andere Tabellen
 
+// Hinweise nach dem Login
+rex_sql_table::get(rex::getTable('issue_tracker_announcement_reads'))->drop();
+rex_sql_table::get(rex::getTable('issue_tracker_announcements'))->drop();
+
 // Review im Frontend
 foreach (['review_hits', 'review_anchors', 'review_links', 'review_participants', 'review_rounds'] as $itTable) {
     rex_sql_table::get(rex::getTable('issue_tracker_' . $itTable))->drop();

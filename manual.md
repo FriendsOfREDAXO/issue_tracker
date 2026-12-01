@@ -110,6 +110,12 @@ Ein Klick auf ein Thema in der Liste öffnet es im Lesebereich. Dort ändern Sie
 
 ---
 
+## Hinweis nach dem Login
+
+Admins und Issue-Manager können auf ein Thema aufmerksam machen: Thema öffnen, **Hinweis nach dem Login** aufklappen, Titel und Text eintragen, „Hinweis anzeigen“ ankreuzen, speichern.
+
+Alle Backend-Benutzer sehen den Hinweis einmal in einem Fenster, sobald sie das Backend öffnen. „Zum Thema“ führt direkt hierher. Am Thema steht, wie viele ihn schon gesehen haben.
+
 ## Wissen
 
 Wissenseinträge sind Anleitungen und Hinweise für alle Benutzer (Status „Info“). Sie stehen in der Seitenleiste unter **Wissen**, sortiert nach Kategorie.
