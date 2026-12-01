@@ -18,77 +18,38 @@ if (!is_dir($uploadDir)) {
 // Datenbank-Tabellen erstellen/aktualisieren
 include __DIR__ . '/table_setup.php';
 
-// Standard-Kategorien einfügen
-$defaultCategories = ['Redaktion', 'Technik', 'AddOn', 'Support', 'Medien', 'Struktur'];
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'categories')
-    ->setValue('setting_value', json_encode($defaultCategories))
-    ->insertOrUpdate();
+// Standard-Einstellungen: nur fehlende anlegen. Eine Reinstallation darf eigene Werte nie zurücksetzen.
+$defaultSettings = [
+    'categories' => json_encode(['Redaktion', 'Technik', 'AddOn', 'Support', 'Medien', 'Struktur']),
+    'statuses' => json_encode([
+        'open' => 'Offen',
+        'in_progress' => 'In Arbeit',
+        'planned' => 'Geplant',
+        'info' => 'Info',
+        'rejected' => 'Abgelehnt',
+        'closed' => 'Erledigt',
+    ]),
+    'priorities' => json_encode([
+        'low' => 'Niedrig',
+        'normal' => 'Normal',
+        'high' => 'Hoch',
+        'urgent' => 'Dringend',
+    ]),
+    'email_enabled' => '1',
+    'email_from_name' => 'REDAXO Issue Tracker',
+    'email_from_address' => '',
+    'reminder_cooldown_hours' => '24',
+] + EmailTemplateService::getDefaultHtmlTemplates();
 
-// Standard-Status einfügen
-$defaultStatuses = [
-    'open' => 'Offen',
-    'in_progress' => 'In Arbeit',
-    'planned' => 'Geplant',
-    'info' => 'Info',
-    'rejected' => 'Abgelehnt',
-    'closed' => 'Erledigt',
-];
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'statuses')
-    ->setValue('setting_value', json_encode($defaultStatuses))
-    ->insertOrUpdate();
-
-// Standard-Prioritäten einfügen
-$defaultPriorities = [
-    'low' => 'Niedrig',
-    'normal' => 'Normal',
-    'high' => 'Hoch',
-    'urgent' => 'Dringend',
-];
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'priorities')
-    ->setValue('setting_value', json_encode($defaultPriorities))
-    ->insertOrUpdate();
-
-// E-Mail-Einstellungen
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'email_enabled')
-    ->setValue('setting_value', '1')
-    ->insertOrUpdate();
-
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'email_from_name')
-    ->setValue('setting_value', 'REDAXO Issue Tracker')
-    ->insertOrUpdate();
-
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'email_from_address')
-    ->setValue('setting_value', '')
-    ->insertOrUpdate();
-
-// Reminder Cooldown (in Stunden)
-rex_sql::factory()
-    ->setTable(rex::getTable('issue_tracker_settings'))
-    ->setValue('setting_key', 'reminder_cooldown_hours')
-    ->setValue('setting_value', '24')
-    ->insertOrUpdate();
-
-// Standard E-Mail-Templates einfügen - HTML-Version
-$defaultTemplates = EmailTemplateService::getDefaultHtmlTemplates();
-
-foreach ($defaultTemplates as $key => $value) {
-    rex_sql::factory()
-        ->setTable(rex::getTable('issue_tracker_settings'))
-        ->setValue('setting_key', $key)
-        ->setValue('setting_value', $value)
-        ->insertOrUpdate();
+$existingSettings = array_column(rex_sql::factory()->getArray('SELECT setting_key FROM ' . rex::getTable('issue_tracker_settings')), 'setting_key');
+foreach ($defaultSettings as $key => $value) {
+    if (!in_array($key, $existingSettings, true)) {
+        rex_sql::factory()
+            ->setTable(rex::getTable('issue_tracker_settings'))
+            ->setValue('setting_key', $key)
+            ->setValue('setting_value', $value)
+            ->insert();
+    }
 }
 
 // Standard-Tags anlegen (Bug, Feature, Docs, Good Idea)
