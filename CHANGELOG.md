@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.3.2] – 2026-12-01
+
+### Geändert
+- **Hinweis nach dem Login:** Der Text versteht Markdown (fett, Listen, Links). HTML wird weiterhin nicht ausgeführt.
+
 ## [3.3.1] – 2026-12-01
 
 ### Geändert
