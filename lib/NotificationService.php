@@ -188,8 +188,8 @@ class NotificationService
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . $token;
 
         foreach ($userMap as $user) {
-            $body = sprintf(
-                "Hallo %s,\n\n%s hat Issue #%d \"%s\" kommentiert und gleichzeitig geschlossen.\n\nKommentar:\n%s\n\nStatus: %s → %s\n\n%sZum Issue:\n%s\n\n---\nDiese E-Mail wurde automatisch vom REDAXO Issue Tracker generiert.",
+            $body = MailSite::plain(sprintf(
+                "Hallo %s,\n\n%s hat Issue #%d \"%s\" kommentiert und gleichzeitig geschlossen.\n\nKommentar:\n%s\n\nStatus: %s → %s\n\n%sZum Issue:\n%s",
                 $user->getName(),
                 $creator ? $creator->getName() : 'Unbekannt',
                 $issue->getId(),
@@ -199,7 +199,7 @@ class NotificationService
                 $issue->getStatus(),
                 self::buildAffectedPageText($issue, $user),
                 $url,
-            );
+            ));
 
             self::sendMail(
                 $user->getValue('email'),
@@ -236,8 +236,8 @@ class NotificationService
 
         $context = $commentId !== null ? 'einem Kommentar' : 'der Beschreibung';
 
-        $body = sprintf(
-            "Hallo %s,\n\n%s hat Sie in %s zu Issue #%d \"%s\" erwähnt.\n\n%sZum Issue:\n%s\n\n---\nDiese E-Mail wurde automatisch vom REDAXO Issue Tracker generiert.",
+        $body = MailSite::plain(sprintf(
+            "Hallo %s,\n\n%s hat Sie in %s zu Issue #%d \"%s\" erwähnt.\n\n%sZum Issue:\n%s",
             $mentionedUser->getName(),
             $mentioner->getName(),
             $context,
@@ -245,7 +245,7 @@ class NotificationService
             $issue->getTitle(),
             self::buildAffectedPageText($issue, $mentionedUser),
             $url,
-        );
+        ));
 
         self::sendMail(
             $mentionedUser->getValue('email'),
@@ -267,15 +267,15 @@ class NotificationService
         $duplicateCreator = $duplicate->getCreator();
         if ($duplicateCreator && $duplicateCreator->getValue('email')) {
             $subject = 'Issue #' . $duplicate->getId() . ' als Duplikat markiert';
-            $message = sprintf(
-                "Hallo %s,\n\nIhr Issue #%d \"%s\" wurde als Duplikat von #%d \"%s\" markiert und automatisch geschlossen.\n\nWeitere Informationen finden Sie im Original-Issue:\n%s\n\n---\nDiese E-Mail wurde automatisch vom REDAXO Issue Tracker generiert.",
+            $message = MailSite::plain(sprintf(
+                "Hallo %s,\n\nIhr Issue #%d \"%s\" wurde als Duplikat von #%d \"%s\" markiert und automatisch geschlossen.\n\nWeitere Informationen finden Sie im Original-Issue:\n%s",
                 $duplicateCreator->getName(),
                 $duplicate->getId(),
                 $duplicate->getTitle(),
                 $original->getId(),
                 $original->getTitle(),
-                rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $original->getId()], false),
-            );
+                MailSite::backendUrl('issue_tracker/issues/view', ['issue_id' => $original->getId()]),
+            ));
 
             self::sendMail($duplicateCreator->getValue('email'), $subject, $message);
         }
@@ -284,15 +284,15 @@ class NotificationService
         $originalCreator = $original->getCreator();
         if ($originalCreator && $originalCreator->getValue('email') && $originalCreator->getId() !== $duplicateCreator?->getId()) {
             $subject = 'Duplikat zu Issue #' . $original->getId() . ' gefunden';
-            $message = sprintf(
-                "Hallo %s,\n\nIssue #%d \"%s\" wurde als Duplikat Ihres Issues #%d \"%s\" markiert.\n\nZum Issue:\n%s\n\n---\nDiese E-Mail wurde automatisch vom REDAXO Issue Tracker generiert.",
+            $message = MailSite::plain(sprintf(
+                "Hallo %s,\n\nIssue #%d \"%s\" wurde als Duplikat Ihres Issues #%d \"%s\" markiert.\n\nZum Issue:\n%s",
                 $originalCreator->getName(),
                 $duplicate->getId(),
                 $duplicate->getTitle(),
                 $original->getId(),
                 $original->getTitle(),
-                rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $original->getId()], false),
-            );
+                MailSite::backendUrl('issue_tracker/issues/view', ['issue_id' => $original->getId()]),
+            ));
 
             self::sendMail($originalCreator->getValue('email'), $subject, $message);
         }
@@ -347,7 +347,7 @@ class NotificationService
             // E-Mail senden
             if ('email' === $method || 'both' === $method) {
                 $email = $user->getValue('email');
-                if ($email && self::sendMail($email, $subject, $message)) {
+                if ($email && self::sendMail($email, $subject, preg_match('#<(p|br|div|h[1-6]|ul|ol|table|a)\b#i', $message) ? $message : MailSite::plain($message))) {
                     $sent = true;
                 }
             }
@@ -614,16 +614,16 @@ class NotificationService
                 continue;
             }
 
-            $issueUrl = rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $issue->getId()], false);
+            $issueUrl = MailSite::backendUrl('issue_tracker/issues/view', ['issue_id' => $issue->getId()]);
 
-            $body = sprintf(
-                "Hallo %s,\n\n%s hat Sie als Beobachter zu Issue #%d \"%s\" hinzugefügt.\n\nSie werden ab jetzt über Kommentare und Statusänderungen zu diesem Issue informiert.\n\nZum Issue:\n%s\n\n---\nDiese E-Mail wurde automatisch vom REDAXO Issue Tracker generiert.",
+            $body = MailSite::plain(sprintf(
+                "Hallo %s,\n\n%s hat Sie als Beobachter zu Issue #%d \"%s\" hinzugefügt.\n\nSie werden ab jetzt über Kommentare und Statusänderungen zu diesem Issue informiert.\n\nZum Issue:\n%s",
                 $user->getName(),
                 $addedByName,
                 $issue->getId(),
                 $issue->getTitle(),
                 $issueUrl,
-            );
+            ));
 
             self::sendMail(
                 $user->getValue('email'),
@@ -783,14 +783,10 @@ class NotificationService
         try {
             $mail = new rex_mailer();
 
+            $fromName = MailSite::fromName();
+            $fromName = '' !== $fromName ? $fromName : $mail->FromName;
+
             $sql = rex_sql::factory();
-            $sql->setQuery('
-                SELECT setting_value FROM ' . rex::getTable('issue_tracker_settings') . '
-                WHERE setting_key = "email_from_name"
-            ');
-
-            $fromName = $sql->getRows() > 0 && $sql->getValue('setting_value') !== '' ? $sql->getValue('setting_value') : $mail->FromName;
-
             // Absender-E-Mail aus Addon-Einstellungen laden, Fallback auf PHPMailer-Config
             $sql->setQuery('
                 SELECT setting_value FROM ' . rex::getTable('issue_tracker_settings') . '
@@ -800,16 +796,14 @@ class NotificationService
 
             $mail->setFrom($fromAddress, $fromName);
             $mail->addAddress($to);
-            $mail->Subject = $subject;
+            $mail->Subject = MailSite::subject($subject);
             $mail->isHTML(true);
 
-            // Wrap body content in HTML template if not already wrapped
-            if (!str_contains($body, '<!DOCTYPE html>')) {
-                $body = EmailTemplateService::getHtmlWrapper($body, $subject);
-            }
+            // Website-Kopf: in das HTML-Gerüst einsetzen oder eigenen Vorlagen voranstellen
+            $body = MailSite::wrap($body, $subject);
 
             $mail->Body = $body;
-            $mail->AltBody = strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $body));
+            $mail->AltBody = MailSite::text($body);
 
             $result = $mail->send();
 
@@ -950,7 +944,7 @@ class NotificationService
         }
 
         // Hard-coded Fallback
-        return self::getDefaultTemplate($templateName, $lang);
+        return str_replace('REDAXO Issue Tracker', rex_escape(MailSite::trackerTitle()), self::getDefaultTemplate($templateName, $lang));
     }
 
     /**
@@ -1570,7 +1564,7 @@ class NotificationService
             . '<h2 style="margin:0 0 12px;">' . rex_escape($issue->getTitle()) . '</h2>' . $html
             . '<p style="margin:24px 0 6px;"><a href="' . rex_escape($url) . '" style="display:inline-block;padding:12px 22px;border-radius:4px;background:#2a6aa8;color:#ffffff;text-decoration:none;font-weight:bold;">' . ($en ? 'Open issue' : 'Thema öffnen') . '</a></p>'
             . '<p style="font-size:12px;color:#666666;">' . ($en ? 'This link can be used once and is valid for 30 days.' : 'Dieser Link ist einmal verwendbar und 30 Tage gültig.') . '</p>',
-            rex_escape($subject),
+            $subject,
         );
     }
 

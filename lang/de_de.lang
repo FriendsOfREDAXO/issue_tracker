@@ -791,13 +791,13 @@ issue_tracker_ui_f_categories_help = Damit werden Themen eingeordnet, z. B. „T
 issue_tracker_ui_f_email_enabled = E-Mails verschicken
 issue_tracker_ui_f_email_enabled_help = Ausgeschaltet bekommt niemand mehr E-Mails vom Issue Tracker – auch nicht bei neuen Themen.
 issue_tracker_ui_f_from_name = Absendername
-issue_tracker_ui_f_from_name_help = Dieser Name steht in den E-Mails als Absender, z. B. „Support Ihrer Website“.
+issue_tracker_ui_f_from_name_help = Dieser Name steht in den E-Mails als Absender, z. B. „Support Ihrer Website“. Mit der Vorgabe „REDAXO Issue Tracker“ wird daraus automatisch Website und Menüname.
 issue_tracker_ui_f_from_address = Absenderadresse
 issue_tracker_ui_f_from_address_help = Nur ändern, wenn E-Mails von einer anderen Adresse kommen sollen als die übrigen E-Mails der Website. Leer lassen = Adresse aus den PHPMailer-Einstellungen.
 issue_tracker_ui_f_cooldown = Erinnerungen höchstens alle … Stunden
 issue_tracker_ui_f_cooldown_help = Verhindert, dass dieselbe Person zu einem Thema zu oft erinnert wird. Üblich: 24 (einmal am Tag). Erlaubt: 1 bis 720.
 issue_tracker_ui_f_installation = Name dieser Website
-issue_tracker_ui_f_installation_help = Nur nötig, wenn mehrere Websites in einer gemeinsamen Übersicht (Dashboard) zusammengeführt werden. Dort erscheint dieser Name.
+issue_tracker_ui_f_installation_help = Steht im Kopf der E-Mails und in der gemeinsamen Übersicht (Dashboard). Leer lassen = Name der Website aus den REDAXO-Einstellungen.
 issue_tracker_ui_f_token = Zugangsschlüssel (API-Token)
 issue_tracker_ui_f_token_help = Ein geheimer Schlüssel, mit dem eine externe Übersicht die Zahlen dieser Website abrufen darf. Ein neuer Schlüssel macht den alten ungültig.
 issue_tracker_ui_settings_advanced_hint = Absenderadresse, Erinnerungen, Anbindung an andere Systeme

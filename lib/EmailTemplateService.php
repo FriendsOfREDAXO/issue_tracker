@@ -94,14 +94,22 @@ class EmailTemplateService
      */
     public static function getHtmlWrapper(string $content, string $title = ''): string
     {
+        $title = rex_escape(MailSite::subject($title));
+        $header = MailSite::header();
+        $label = rex_escape(MailSite::label());
+        $tracker = rex_escape(MailSite::trackerTitle());
+
         return <<<HTML
             <!DOCTYPE html>
             <html lang="de">
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <meta name="color-scheme" content="light only">
+                <meta name="supported-color-schemes" content="light only">
                 <title>{$title}</title>
                 <style>
+                    :root { color-scheme: light only; }
                     body {
                         margin: 0;
                         padding: 0;
@@ -119,42 +127,29 @@ class EmailTemplateService
                         overflow: hidden;
                         box-shadow: 0 2px 8px rgba(0,0,0,0.1);
                     }
-                    .email-header {
-                        background: linear-gradient(135deg, #4b9ad9 0%, #324050 100%);
-                        background-color: #4b9ad9;
-                        color: #ffffff;
-                        padding: 30px;
-                        text-align: center;
-                    }
-                    .email-header h1 {
-                        margin: 0;
-                        font-size: 24px;
-                        font-weight: 600;
-                    }
                     .email-body {
                         padding: 30px;
                     }
                     .email-body h2 {
-                        color: #4b9ad9;
+                        color: #24405f;
                         font-size: 20px;
                         margin-top: 0;
                         margin-bottom: 20px;
                     }
                     .info-box {
                         background-color: #f8f9fa;
-                        border-left: 4px solid #4b9ad9;
+                        border-left: 4px solid #24405f;
                         padding: 15px;
                         margin: 20px 0;
                         border-radius: 4px;
                     }
                     .info-box strong {
-                        color: #4b9ad9;
+                        color: #24405f;
                     }
                     .button {
                         display: inline-block;
                         padding: 12px 24px;
-                        background: linear-gradient(135deg, #4b9ad9 0%, #324050 100%);
-                        background-color: #4b9ad9;
+                        background-color: #24405f;
                         color: #ffffff !important;
                         text-decoration: none;
                         border-radius: 6px;
@@ -177,13 +172,13 @@ class EmailTemplateService
                     .badge-warning { background-color: #ffc107; color: #000; }
                     .badge-info { background-color: #17a2b8; color: #fff; }
                     .badge-success { background-color: #28a745; color: #fff; }
-                    .badge-secondary { background-color: #6c757d; color: #fff; }
+                    .badge-secondary { background-color: #555555; color: #fff; }
                     .email-footer {
                         background-color: #f8f9fa;
                         padding: 20px;
                         text-align: center;
                         font-size: 12px;
-                        color: #6c757d;
+                        color: #555555;
                         border-top: 1px solid #e9ecef;
                     }
                     .description {
@@ -200,7 +195,7 @@ class EmailTemplateService
                     .meta-info dt {
                         display: inline-block;
                         font-weight: 600;
-                        color: #4b9ad9;
+                        color: #24405f;
                         margin-right: 5px;
                     }
                     .meta-info dd {
@@ -218,14 +213,12 @@ class EmailTemplateService
             </head>
             <body>
                 <div class="email-container">
-                    <div class="email-header">
-                        <h1>🎫 REDAXO Issue Tracker</h1>
-                    </div>
+                    {$header}
                     <div class="email-body">
                         {$content}
                     </div>
                     <div class="email-footer">
-                        <p>Diese E-Mail wurde automatisch vom REDAXO Issue Tracker generiert.</p>
+                        <p>Diese E-Mail wurde automatisch von „{$tracker}“ auf {$label} verschickt.</p>
                         <p style="margin-top: 10px; font-size: 11px;">
                             <em>Bitte antworten Sie nicht direkt auf diese E-Mail.</em>
                         </p>

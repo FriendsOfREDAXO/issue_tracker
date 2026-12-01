@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.5.0] – 2026-12-01
+
+### Neu
+- **Website in jeder E-Mail erkennbar:** Der Betreff beginnt mit der Domain (`[example.org] …`), der Kopf zeigt Titel der Website, Domain und den eigenen Menütitel. Das gilt auch für Nachrichten, Testmails, Review-Einladungen und eigene vollständige HTML-Vorlagen. Titel: Einstellung „Name dieser Website“, sonst der Name aus den REDAXO-Einstellungen.
+- Steht als Absendername noch die Vorgabe „REDAXO Issue Tracker“, wird daraus „Website – Menütitel“. Eigene Namen bleiben.
+
+### Geändert
+- Kopf und Schaltflächen der E-Mails mit einfarbigem, kontrastreichem Grund – auch im Dunkelmodus lesbar.
+- Nachrichten-Mails und Testmails nutzen denselben Versandweg wie alle anderen (Absenderadresse, Gerüst).
+
+### Behoben
+- Mails zu Erwähnungen, Duplikaten, Beobachtern und „Kommentar & Schließen“ verloren ihre Zeilenumbrüche, Links waren teils ohne Domain.
+- Die Textfassung der E-Mails enthielt CSS und keine Link-Adressen.
+
 ## [3.4.0] – 2026-12-01
 
 ### Neu
