@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.5.1] – 2026-12-01
+
+### Behoben
+- Eine Reinstallation setzte Einstellungen zurück: Absendername und -adresse, Kategorien, Status, Prioritäten, Erinnerungsabstand, E-Mail-Schalter und angepasste E-Mail-Vorlagen. Jetzt werden nur fehlende Einstellungen angelegt.
+
 ## [3.5.0] – 2026-12-01
 
 ### Neu
