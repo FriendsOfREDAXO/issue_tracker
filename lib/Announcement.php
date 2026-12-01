@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use rex;
 use rex_addon;
 use rex_csrf_token;
+use rex_markdown;
 use rex_sql;
 use rex_url;
 use rex_user;
@@ -116,7 +117,7 @@ final class Announcement
         $url = rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $this->issueId], false);
         $api = rex_url::backendController(['rex-api-call' => 'issue_tracker_announcement'] + rex_csrf_token::factory('issue_tracker_announcement')->getUrlParams() + ['id' => $this->id], false);
         $title = '' !== $this->title ? $this->title : (string) $issue?->getTitle();
-        $text = '' !== trim($this->text) ? '<div class="it-ann-text">' . nl2br(rex_escape(trim($this->text))) . '</div>' : '';
+        $text = '' !== trim($this->text) ? '<div class="it-ann-text">' . self::html($this->text) . '</div>' : '';
 
         return '<dialog class="it-ann" id="it-announcement" aria-labelledby="it-ann-title" data-it-announcement="' . rex_escape($api) . '">'
             . '<div class="it-ann-head"><i class="rex-icon fa-bullhorn" aria-hidden="true"></i><h2 class="it-ann-title" id="it-ann-title">' . rex_escape($title) . '</h2></div>'
@@ -127,6 +128,15 @@ final class Announcement
             . '</div>'
             . ($canOpen ? '<p class="it-ann-note">' . $addon->i18n('issue_tracker_announcement_note') . '</p>' : '')
             . '</dialog>';
+    }
+
+    /** Markdown ohne HTML: Der Text erscheint bei allen Benutzern, auch bei Admins */
+    private static function html(string $text): string
+    {
+        $html = rex_markdown::factory()->parse(str_replace(['&', '<'], ['&amp;', '&lt;'], trim($text)));
+
+        // nur Internetadressen, E-Mail und Backend-Seiten verlinken
+        return (string) preg_replace_callback('#<a href="([^"]*)"#', static fn (array $m): string => preg_match('#^(https?://|mailto:|index\.php\?page=)#i', $m[1]) ? $m[0] : '<a', $html);
     }
 
     private static function date(string $value): ?string
