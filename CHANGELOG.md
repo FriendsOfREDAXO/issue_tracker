@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.3.1] – 2026-12-01
+
+### Geändert
+- „Kürzlich erledigt“: Die Zahl steht in einem schlichten Kreis statt auf grünem Grund.
+
 ## [3.3.0] – 2026-12-01
 
 ### Neu

@@ -540,8 +540,7 @@ details.it-mbx-section[open] > summary .it-mbx-seccount { display: none; }
 }
 
 /* Kürzlich geschlossen: auffällige grüne Zahl (Kontrast ≥ 4.5:1 hell wie dunkel) */
-.it-mbx-count--done { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #1f7a3a; color: #fff; font-weight: 700; line-height: 1.35; text-align: center; }
-.it-mbx-item.is-active .it-mbx-count--done { background: #fff; color: #1f7a3a; }
+.it-mbx-count--done { min-width: 24px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; line-height: 1.35; text-align: center; }
 
 /* ---------- Eigenschaften-Leiste beim Anlegen/Bearbeiten (wie die Chips im Lesebereich) ---------- */
 .it-qbar-row { padding: 10px 14px 8px; border-bottom: 1px solid var(--it-sep); }
