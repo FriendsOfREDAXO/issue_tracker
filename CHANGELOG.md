@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.7.1] – 2026-12-02
+
+### Behoben
+- **Links im Text des Hinweises:** Wer einem Link im Hinweistext folgt, hat den Hinweis damit gesehen; er erscheint auf der Zielseite nicht noch einmal.
+
 ## [3.7.0] – 2026-12-02
 
 ### Neu
