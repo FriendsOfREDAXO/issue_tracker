@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.7.0] – 2026-12-02
+
+### Neu
+- **Hinweis nach dem Login nur für bestimmte Rollen:** Beim Hinweis eines Themas lassen sich Rollen wählen; dann sehen ihn nur Benutzer mit einer dieser Rollen. Ohne Auswahl wie bisher alle. Die Anzeige „x von y haben ihn gesehen“ zählt nur die Zielgruppe.
+
 ## [3.6.0] – 2026-12-02
 
 ### Neu
