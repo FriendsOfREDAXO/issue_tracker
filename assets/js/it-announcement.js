@@ -17,15 +17,14 @@
 
         dialog.querySelector('[data-it-ann-close]').addEventListener('click', function () { dialog.close(); });
         dialog.addEventListener('close', function () { seen(); dialog.remove(); });
-        var open = dialog.querySelector('[data-it-ann-open]');
-        if (open) {
-            open.addEventListener('click', function (e) {
-                if (e.metaKey || e.ctrlKey || e.shiftKey) { seen(); return; }
-                // erst merken, dann wechseln – sonst erscheint der Hinweis auf der Zielseite noch einmal
-                e.preventDefault();
-                seen().then(function () { window.location.href = open.href; });
-            });
-        }
+        // Knopf zum Thema und Links im Text: erst merken, dann wechseln – sonst erscheint der Hinweis auf der Zielseite noch einmal
+        dialog.addEventListener('click', function (e) {
+            var link = e.target.closest('a[href]');
+            if (!link || !dialog.contains(link)) { return; }
+            if (e.metaKey || e.ctrlKey || e.shiftKey || '_blank' === link.target) { seen(); return; }
+            e.preventDefault();
+            seen().then(function () { window.location.href = link.href; });
+        });
         dialog.showModal();
     }
 
