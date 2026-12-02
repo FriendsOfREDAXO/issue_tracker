@@ -396,6 +396,13 @@ $relatedIssues = $issue->getDuplicates();
                 <div class="form-group"><label for="it-ann-title-field"><?= $package->i18n('issue_tracker_announcement_title') ?></label><input class="form-control" id="it-ann-title-field" name="announcement_title" maxlength="190" value="<?= rex_escape($ann ? $ann->title : $issue->getTitle()) ?>" /></div>
                 <div class="form-group"><label for="it-ann-text-field"><?= $package->i18n('issue_tracker_announcement_text') ?></label><textarea class="form-control" id="it-ann-text-field" name="announcement_text" rows="5"><?= rex_escape($ann ? $ann->text : '') ?></textarea></div>
                 <div class="form-group"><label for="it-ann-until-field"><?= $package->i18n('issue_tracker_announcement_until') ?></label><input class="form-control" id="it-ann-until-field" type="date" name="announcement_until" value="<?= rex_escape($ann ? $ann->validUntil : '') ?>" /></div>
+                <?php $annRoles = rex_sql::factory()->getArray('SELECT id, name FROM ' . rex::getTable('user_role') . ' ORDER BY name'); if ([] !== $annRoles): ?>
+                <div class="form-group"><label for="it-ann-roles-field"><?= $package->i18n('issue_tracker_announcement_roles') ?></label>
+                    <select class="form-control" id="it-ann-roles-field" name="announcement_roles[]" multiple size="<?= min(8, count($annRoles)) ?>" aria-describedby="it-ann-roles-help">
+                        <?php foreach ($annRoles as $annRole): ?><option value="<?= (int) $annRole['id'] ?>"<?= $ann && in_array((int) $annRole['id'], $ann->roles, true) ? ' selected' : '' ?>><?= rex_escape((string) $annRole['name']) ?></option><?php endforeach; ?>
+                    </select>
+                    <p class="help-block" id="it-ann-roles-help"><?= $package->i18n('issue_tracker_announcement_roles_help') ?></p></div>
+                <?php endif; ?>
                 <div class="checkbox"><label><input type="checkbox" name="announcement_active" value="1"<?= $ann && $ann->active ? ' checked' : '' ?> /> <?= $package->i18n('issue_tracker_announcement_active') ?></label></div>
                 <?php if ($ann && $annSeen > 0): ?><div class="checkbox"><label><input type="checkbox" name="announcement_reset" value="1" /> <?= $package->i18n('issue_tracker_announcement_reset', $annSeen) ?></label></div><?php endif; ?>
                 <div class="it-form-actions"><button type="submit" class="btn btn-save"><?= $package->i18n('issue_tracker_announcement_save') ?></button></div>

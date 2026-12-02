@@ -86,6 +86,7 @@ if (1 === rex_post('save_announcement', 'int', 0) && PermissionService::isAdminO
     $itAnn->text = trim(rex_post('announcement_text', 'string', ''));
     $itAnn->active = 1 === rex_post('announcement_active', 'int', 0);
     $itAnn->validUntil = rex_post('announcement_until', 'string', '');
+    $itAnn->roles = array_values(array_filter(array_map('intval', rex_post('announcement_roles', 'array', []))));
     $itAnn->save(PermissionService::getUserId());
     if (1 === rex_post('announcement_reset', 'int', 0)) {
         $itAnn->resetReads();

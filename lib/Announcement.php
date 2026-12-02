@@ -29,6 +29,8 @@ final class Announcement
     public string $text = '';
     public bool $active = false;
     public string $validUntil = '';
+    /** @var list<int> Rollen, die den Hinweis sehen (leer: alle Benutzer) */
+    public array $roles = [];
 
     public static function table(): string
     {
@@ -56,11 +58,28 @@ final class Announcement
         $rows = rex_sql::factory()->getArray(
             'SELECT a.* FROM ' . self::table() . ' a JOIN ' . rex::getTable('issue_tracker_issues') . ' i ON i.id = a.issue_id '
             . 'LEFT JOIN ' . self::readsTable() . ' r ON r.announcement_id = a.id AND r.user_id = ? '
-            . 'WHERE a.active = 1 AND r.user_id IS NULL AND (a.valid_until IS NULL OR a.valid_until >= ?) ORDER BY a.id LIMIT 1',
+            . 'WHERE a.active = 1 AND r.user_id IS NULL AND (a.valid_until IS NULL OR a.valid_until >= ?) ORDER BY a.id',
             [$user->getId(), date('Y-m-d')],
         );
+        foreach ($rows as $row) {
+            $announcement = self::fromRow($row);
+            if (null !== $announcement && $announcement->isFor($user)) {
+                return $announcement;
+            }
+        }
 
-        return self::fromRow($rows[0] ?? null);
+        return null;
+    }
+
+    /** Gilt der Hinweis für diesen Benutzer? Ohne Rollen für alle, sonst für Benutzer mit einer der Rollen. */
+    public function isFor(rex_user $user): bool
+    {
+        if ([] === $this->roles) {
+            return true;
+        }
+        $userRoles = array_map('intval', array_filter(explode(',', (string) $user->getValue('role'))));
+
+        return [] !== array_intersect($this->roles, $userRoles);
     }
 
     public function save(int $userId): void
@@ -71,6 +90,7 @@ final class Announcement
             ->setValue('text', $this->text)
             ->setValue('active', (int) $this->active)
             ->setValue('valid_until', self::date($this->validUntil))
+            ->setValue('roles', implode(',', array_unique(array_map('intval', $this->roles))))
             ->setValue('updated_by', $userId)
             ->setDateTimeValue('updated_at', time());
         if ($this->id > 0) {
@@ -96,7 +116,13 @@ final class Announcement
     /** @return array{int, int} [gesehen, aktive Benutzer] */
     public function progress(): array
     {
-        $users = array_column(rex_sql::factory()->getArray('SELECT id FROM ' . rex::getTable('user') . ' WHERE status = 1'), 'id');
+        $users = [];
+        foreach (rex_sql::factory()->getArray('SELECT id FROM ' . rex::getTable('user') . ' WHERE status = 1') as $row) {
+            $user = rex_user::get((int) $row['id']);
+            if (null !== $user && $this->isFor($user)) {
+                $users[] = (int) $row['id'];
+            }
+        }
         $seen = array_column(rex_sql::factory()->getArray('SELECT user_id FROM ' . self::readsTable() . ' WHERE announcement_id = ?', [$this->id]), 'user_id');
 
         return [count(array_intersect(array_map('intval', $users), array_map('intval', $seen))), count($users)];
@@ -159,6 +185,7 @@ final class Announcement
         $a->text = (string) $row['text'];
         $a->active = 1 === (int) $row['active'];
         $a->validUntil = (string) $row['valid_until'];
+        $a->roles = array_values(array_filter(array_map('intval', explode(',', (string) ($row['roles'] ?? '')))));
 
         return $a;
     }
