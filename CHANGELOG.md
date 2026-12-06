@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.8.2] – 2026-12-06
+
+### Behoben
+- **Reiter „Postfach“ mit Zahl:** Die Zahl am Reiter zählt ungelesene Nachrichten, der Reiter öffnete aber das zuletzt benutzte Postfach (meist die Themen). Mit ungelesenen Nachrichten führt er jetzt direkt in den Posteingang der Nachrichten – in der App-Ansicht und in der klassischen Navigation.
+
 ## [3.8.1] – 2026-12-06
 
 ### Behoben
