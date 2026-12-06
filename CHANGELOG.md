@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.8.1] – 2026-12-06
+
+### Behoben
+- **Entwurf ohne Zuständigkeit:** „Als Entwurf speichern“ verlangte schon eine Auswahl bei „Zuweisen an“. Ein Entwurf lässt sich jetzt ohne speichern; bis zur Veröffentlichung gilt dann „Alle (gemeinsame Zuständigkeit)“ und kann im Formular geändert werden.
+
 ## [3.8.0] – 2026-12-06
 
 ### Neu
