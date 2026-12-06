@@ -166,6 +166,11 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
     if ($titleMissing) {
         echo rex_view::error($package->i18n('issue_tracker_title_required'));
     }
+    // Entwurf ohne Auswahl: gemeinsame Zuständigkeit („Alle“), wählbar bis zur Veröffentlichung
+    if ($saveAsDraft && '' === $assignedUserSelection) {
+        $assignedUserSelection = 'all';
+        $issue->setAssignedUserId(null);
+    }
     if (('all' !== $assignedUserSelection && !$issue->getAssignedUserId()) || !$affectedUrlValid || $titleMissing) {
         // Formular erneut anzeigen (weiter unten) – die Fehlermeldung steht im Formular direkt am Feld und in der Zusammenfassung
     } else {

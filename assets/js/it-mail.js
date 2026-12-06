@@ -796,7 +796,9 @@
                     urlInput.focus();
                     return;
                 }
-                var missing = chips.filter(function (c) { return c.hasAttribute('data-it-qchip-required') && !c.querySelector('input:checked'); })[0];
+                // Entwurf: Zuständigkeit noch nicht nötig (ohne Auswahl gilt „Alle“)
+                var asDraft = e.submitter && 'as_draft' === e.submitter.name;
+                var missing = asDraft ? null : chips.filter(function (c) { return c.hasAttribute('data-it-qchip-required') && !c.querySelector('input:checked'); })[0];
                 if (!missing) { if (help) { help.innerHTML = helpDefault; } return; }
                 e.preventDefault();
                 missing.classList.add('has-error');
