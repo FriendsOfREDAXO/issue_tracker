@@ -30,6 +30,10 @@ class NotificationService
      */
     public static function notifyNewIssue(Issue $issue): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -90,6 +94,10 @@ class NotificationService
      */
     public static function notifyNewComment(Comment $comment, Issue $issue): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -118,6 +126,10 @@ class NotificationService
      */
     public static function notifyStatusChange(Issue $issue, string $oldStatus, string $newStatus, ?int $changedBy = null): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -140,6 +152,10 @@ class NotificationService
      */
     public static function notifyAssignment(Issue $issue, rex_user $assignedUser): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -166,6 +182,10 @@ class NotificationService
      */
     public static function notifyCommentWithClose(Comment $comment, Issue $issue, string $oldStatus): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -214,6 +234,10 @@ class NotificationService
      */
     public static function notifyMentioned(Issue $issue, rex_user $mentionedUser, rex_user $mentioner, ?int $commentId = null): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -259,6 +283,10 @@ class NotificationService
      */
     public static function sendDuplicateMarked(Issue $duplicate, Issue $original): void
     {
+        if ($duplicate->isDraft() || $original->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -570,7 +598,7 @@ class NotificationService
         $sql->setQuery(
             'SELECT w.issue_id FROM ' . rex::getTable('issue_tracker_watchers') . ' w
              JOIN ' . rex::getTable('issue_tracker_issues') . ' i ON w.issue_id = i.id
-             WHERE w.user_id = ?
+             WHERE w.user_id = ? AND ' . Issue::draftCondition('i', $userId) . '
              ORDER BY i.status != "closed", i.updated_at DESC',
             [$userId],
         );
@@ -597,6 +625,10 @@ class NotificationService
      */
     public static function notifyWatchersAdded(Issue $issue, array $userIds, int $addedBy): void
     {
+        if ($issue->isDraft()) {
+            return; // Entwurf: keine Benachrichtigungen
+        }
+
         if (!self::isEmailEnabled()) {
             return;
         }
@@ -1386,6 +1418,10 @@ class NotificationService
      */
     public static function sendReminder(Issue $issue, int $sentByUserId): bool|string
     {
+        if ($issue->isDraft()) {
+            return false; // Entwurf: keine E-Mails
+        }
+
         if (!self::isEmailEnabled()) {
             return false;
         }
@@ -1517,6 +1553,10 @@ class NotificationService
      */
     public static function resendIssue(Issue $issue, string $audience, int $senderId, string $note = ''): ?array
     {
+        if ($issue->isDraft()) {
+            return [0, 0]; // Entwurf: keine E-Mails
+        }
+
         if (!self::isEmailEnabled()) {
             return null;
         }

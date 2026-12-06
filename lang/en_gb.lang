@@ -1162,3 +1162,18 @@ issue_tracker_resend_wait = This was sent just now. Please wait two minutes.
 issue_tracker_history_resent = Sent again by email
 issue_tracker_announcement_roles = Only for roles
 issue_tracker_announcement_roles_help = Empty: all backend users. Select several with Ctrl/Cmd. Admins without one of these roles will not see it.
+
+# Drafts
+issue_tracker_draft = Draft
+issue_tracker_draft_info = only visible to you and administrators. Nobody is notified until you publish the issue.
+issue_tracker_draft_save = Save draft
+issue_tracker_draft_save_as = Save as draft
+issue_tracker_publish = Publish
+issue_tracker_publish_notify = Send e-mail notifications when publishing
+issue_tracker_flash_published = Issue #{0} has been published.
+issue_tracker_flash_draft_saved = Draft #{0} has been saved. Only you can see it so far.
+issue_tracker_history_published = Published (was a draft)
+issue_tracker_mail_drafts = Drafts
+issue_tracker_mail_drafts_title = Issues not published yet
+issue_tracker_mail_empty_drafts = No drafts.
+issue_tracker_announcement_draft = The notice appears only after the issue has been published.

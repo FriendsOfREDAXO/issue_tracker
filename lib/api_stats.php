@@ -130,6 +130,7 @@ class rex_api_issue_tracker_stats extends rex_api_function
                 status,
                 COUNT(*) as count
             FROM ' . rex::getTable('issue_tracker_issues') . '
+            WHERE is_draft = 0
             GROUP BY status
         ');
         
@@ -155,7 +156,7 @@ class rex_api_issue_tracker_stats extends rex_api_function
         $sql->setQuery('
             SELECT COUNT(*) as count
             FROM ' . rex::getTable('issue_tracker_issues') . '
-            WHERE due_date < NOW()
+            WHERE due_date < NOW() AND is_draft = 0
             AND status NOT IN ("closed", "rejected")
         ');
         $overdueCount = (int) $sql->getValue('count');
@@ -164,7 +165,7 @@ class rex_api_issue_tracker_stats extends rex_api_function
         $sql->setQuery('
             SELECT COUNT(*) as count
             FROM ' . rex::getTable('issue_tracker_issues') . '
-            WHERE DATE(created_at) = CURDATE()
+            WHERE DATE(created_at) = CURDATE() AND is_draft = 0
         ');
         $createdToday = (int) $sql->getValue('count');
         
@@ -181,6 +182,7 @@ class rex_api_issue_tracker_stats extends rex_api_function
         $sql->setQuery('
             SELECT id, title, status, priority, created_at
             FROM ' . rex::getTable('issue_tracker_issues') . '
+            WHERE is_draft = 0
             ORDER BY created_at DESC
             LIMIT 5
         ');

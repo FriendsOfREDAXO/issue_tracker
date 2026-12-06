@@ -27,6 +27,7 @@ $defaults = [
     'filter_mentioned' => 0,
     'filter_overdue' => 0,
     'filter_recent_closed' => 0,
+    'filter_draft' => 0,
     'search' => '',
 ];
 $mode = (string) $this->getVar('mode', 'issues');
@@ -59,7 +60,7 @@ $users = $this->getVar('users', []);
 
 // Zählwerte (sichtbare Themen; aktive = nicht erledigt, wie die Standardliste)
 $t = static fn (string $n): string => rex::getTable('issue_tracker_' . $n);
-$vis = PermissionService::isAdmin() ? '1=1' : '(i.is_private = 0 OR i.created_by = ' . $userId . ')';
+$vis = (PermissionService::isAdmin() ? '1=1' : '(i.is_private = 0 OR i.created_by = ' . $userId . ')') . ' AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('i', $userId);
 $active = "i.status != 'closed'";
 $count = static function (string $sql): array {
     $out = [];
@@ -82,7 +83,8 @@ $fav = rex_sql::factory()->getArray(
     . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $active AND i.due_date IS NOT NULL AND i.due_date < NOW()) AS overdue,"
     . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND i.due_date IS NOT NULL) AS with_due,"
     . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND i.status = 'closed' AND i.closed_at >= " . rex_sql::factory()->escape(date('Y-m-d H:i:s', time() - 7 * 86400)) . ') AS recent_closed,'
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis) AS all_issues"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis) AS all_issues,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . ' i WHERE i.is_draft = 1' . (PermissionService::isAdmin() ? '' : " AND i.created_by = $userId") . ') AS drafts'
 )[0] ?? [];
 $byKnowledgeCategory = $count('SELECT i.category AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND " . \FriendsOfREDAXO\IssueTracker\Issue::knowledgeCondition() . ' GROUP BY i.category');
 $unreadMessages = \FriendsOfREDAXO\IssueTracker\Message::getUnreadCount($userId);
@@ -205,6 +207,9 @@ $savedFilterTokenField = rex_csrf_token::factory('issue_tracker_saved_filter')->
             <?= $item($package->i18n('issue_tracker_mail_mentioned'), ['filter_mentioned' => 1], $fa('fa-at'), (int) ($fav['mentioned_unread'] ?? 0), '', $package->i18n('issue_tracker_mail_mentioned_title')) ?>
             <?php if ((int) ($fav['with_due'] ?? 0) > 0): ?>
             <?= $item($package->i18n('issue_tracker_overdue'), ['filter_overdue' => 1], $fa('fa-calendar-times-o'), (int) ($fav['overdue'] ?? 0)) ?>
+            <?php endif; ?>
+            <?php if ((int) ($fav['drafts'] ?? 0) > 0 || (int) ($state['filter_draft'] ?? 0) === 1): ?>
+            <?= $item($package->i18n('issue_tracker_mail_drafts'), ['filter_draft' => 1], $fa('fa-file-text-o'), (int) ($fav['drafts'] ?? 0), '', $package->i18n('issue_tracker_mail_drafts_title')) ?>
             <?php endif; ?>
             <?= $item($package->i18n('issue_tracker_mail_recent_closed'), ['filter_recent_closed' => 1], $fa('fa-check-circle-o'), (int) ($fav['recent_closed'] ?? 0), '', $package->i18n('issue_tracker_mail_recent_closed_title'), ' it-mbx-count--done') ?>
         </ul>

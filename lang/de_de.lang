@@ -1164,3 +1164,18 @@ issue_tracker_resend_wait = Gerade eben wurde schon gesendet. Bitte zwei Minuten
 issue_tracker_history_resent = Erneut per E-Mail gesendet
 issue_tracker_announcement_roles = Nur für Rollen
 issue_tracker_announcement_roles_help = Leer: alle Backend-Benutzer. Mehrere mit Strg/Cmd wählen. Admins ohne eine dieser Rollen sehen den Hinweis dann nicht.
+
+# Entwürfe
+issue_tracker_draft = Entwurf
+issue_tracker_draft_info = nur für dich und Administratoren sichtbar. Niemand wird benachrichtigt, bis du das Thema veröffentlichst.
+issue_tracker_draft_save = Entwurf speichern
+issue_tracker_draft_save_as = Als Entwurf speichern
+issue_tracker_publish = Veröffentlichen
+issue_tracker_publish_notify = Beim Veröffentlichen per E-Mail benachrichtigen
+issue_tracker_flash_published = Thema #{0} wurde veröffentlicht.
+issue_tracker_flash_draft_saved = Entwurf #{0} wurde gespeichert. Noch ist er nur für dich sichtbar.
+issue_tracker_history_published = Veröffentlicht (vorher Entwurf)
+issue_tracker_mail_drafts = Entwürfe
+issue_tracker_mail_drafts_title = Noch nicht veröffentlichte Themen
+issue_tracker_mail_empty_drafts = Keine Entwürfe.
+issue_tracker_announcement_draft = Der Hinweis erscheint erst, wenn das Thema veröffentlicht ist.

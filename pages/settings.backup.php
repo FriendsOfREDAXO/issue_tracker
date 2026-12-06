@@ -71,6 +71,7 @@ if (rex_post('import', 'int', 0) === 1 && !empty($_FILES['import_file']['tmp_nam
                 $sql->setValue('version', $issueData['version'] ?? null);
                 $sql->setValue('due_date', $issueData['due_date'] ?? null);
                 $sql->setValue('is_private', $issueData['is_private'] ?? 0);
+                $sql->setValue('is_draft', !empty($issueData['is_draft']) ? 1 : 0);
                 $sql->setValue('domain_ids', $issueData['domain_ids'] ?? null);
                 $sql->setValue('yform_tables', $issueData['yform_tables'] ?? null);
                 $sql->setValue('created_by', $issueData['created_by']);
@@ -325,6 +326,7 @@ if (rex_request('export', 'string', '') === 'json') {
             'version' => $issueRow->getValue('version'),
             'due_date' => $issueRow->getValue('due_date'),
             'is_private' => (bool) $issueRow->getValue('is_private'),
+            'is_draft' => (bool) $issueRow->getValue('is_draft'),
             'project_id' => $issueRow->getValue('project_id') ? (int) $issueRow->getValue('project_id') : null,
             'domain_ids' => $issueRow->getValue('domain_ids'),
             'yform_tables' => $issueRow->getValue('yform_tables'),

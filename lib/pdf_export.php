@@ -61,6 +61,8 @@ if ($search) {
 if (!\FriendsOfREDAXO\IssueTracker\PermissionService::isAdminOrManager()) {
     $where[] = '(i.is_private = 0 OR i.created_by = ' . (int) $userId . ' OR i.assigned_user_id = ' . (int) $userId . ')';
 }
+// Entwürfe nur für den Ersteller
+$where[] = \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('i', (int) $userId);
 
 $whereClause = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
 

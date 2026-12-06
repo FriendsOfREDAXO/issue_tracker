@@ -188,6 +188,8 @@ class rex_api_issue_tracker_export extends rex_api_function
         if (!PermissionService::isAdminOrManager()) {
             $where[] = '(i.is_private = 0 OR i.created_by = ' . (int) $userId . ' OR i.assigned_user_id = ' . (int) $userId . ')';
         }
+        // Entwürfe nur für den Ersteller
+        $where[] = Issue::draftCondition('i', (int) $userId);
         
         $whereClause = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
         

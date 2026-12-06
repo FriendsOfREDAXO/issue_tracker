@@ -174,6 +174,9 @@ class HistoryService
                 return '<i class="rex-icon fa-link"></i> ' . $package->i18n('issue_tracker_referenced_in')
                     . ' <a href="' . \rex_escape($url) . '">' . \rex_escape($refId) . '</a>';
             
+            case 'published':
+                return $package->i18n('issue_tracker_history_published');
+
             case 'resent':
                 return $package->i18n('issue_tracker_history_resent') . ' (' . (int) $entry['new_value'] . ')';
             default:

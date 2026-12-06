@@ -60,8 +60,9 @@ if ($issueId > 0) {
     if ($issue) {
         $isNew = false;
         
-        // Berechtigungsprüfung: Admin, Issue-Manager oder Ersteller darf bearbeiten
-        if (!$currentUser->isAdmin() && !$currentUser->hasPerm('issue_tracker[issue_manager]') && $issue->getCreatedBy() !== $currentUser->getId()) {
+        // Berechtigungsprüfung: Admin, Issue-Manager oder Ersteller darf bearbeiten; Entwürfe nur Ersteller und Admins
+        if ((!$currentUser->isAdmin() && !$currentUser->hasPerm('issue_tracker[issue_manager]') && $issue->getCreatedBy() !== $currentUser->getId())
+            || ($issue->isDraft() && !\FriendsOfREDAXO\IssueTracker\PermissionService::canEdit($issue))) {
             echo rex_view::error($package->i18n('issue_tracker_no_permission'));
             return;
         }
@@ -112,6 +113,12 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
     }
     
     $oldStatus = $issue->getStatus();
+    // Entwurf: „Als Entwurf speichern“ bei neuen Themen, „Veröffentlichen“ bei Entwürfen
+    $saveAsDraft = rex_post('as_draft', 'int', 0) === 1 && ($isNew || $issue->isDraft());
+    $publishNow = !$isNew && $issue->isDraft() && !$saveAsDraft && rex_post('publish', 'int', 0) === 1;
+    if ($isNew) {
+        $issue->setDraft($saveAsDraft);
+    }
     
     $issue->setTitle(trim(rex_post('title', 'string', '')));
     $issue->setDescription(rex_post('description', 'string', ''));
@@ -263,14 +270,20 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
             }
         }
         
-        // Benachrichtigungen
-        if ($isNew) {
+        // Entwurf veröffentlichen: Benachrichtigungen wie bei einem neuen Thema (abschaltbar)
+        $published = $publishNow && $issue->publish($currentUser->getId());
+        $notifyPublished = $published && rex_post('publish_notify', 'int', 0) === 1;
+
+        // Benachrichtigungen (Entwürfe: keine, siehe NotificationService)
+        if ($published && !$notifyPublished) {
+            // ohne E-Mail veröffentlicht
+        } elseif ($isNew || $published) {
             NotificationService::notifyNewIssue($issue);
         } elseif ($oldStatus !== $issue->getStatus()) {
             NotificationService::notifyStatusChange($issue, $oldStatus, $issue->getStatus(), $currentUser->getId());
         }
         
-        if ($issue->getAssignedUserId() && $issue->getAssignedUserId() !== rex_post('old_assigned_user_id', 'int', 0)) {
+        if ($issue->getAssignedUserId() && ($notifyPublished || ($issue->getAssignedUserId() !== rex_post('old_assigned_user_id', 'int', 0) && !$published))) {
             $assignedUser = rex_user::get($issue->getAssignedUserId());
             if ($assignedUser) {
                 NotificationService::notifyAssignment($issue, $assignedUser);
@@ -280,7 +293,8 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
         echo rex_view::success($package->i18n($isNew ? 'issue_tracker_issue_created' : 'issue_tracker_issue_updated'));
         
         // Rückmeldung nach der Weiterleitung als Einblendung
-        \FriendsOfREDAXO\IssueTracker\UiHelper::flash(rex_i18n::rawMsg($isNew ? 'issue_tracker_flash_created' : 'issue_tracker_flash_updated', $issue->getId()));
+        $flashKey = $published ? 'issue_tracker_flash_published' : ($issue->isDraft() ? 'issue_tracker_flash_draft_saved' : ($isNew ? 'issue_tracker_flash_created' : 'issue_tracker_flash_updated'));
+        \FriendsOfREDAXO\IssueTracker\UiHelper::flash(rex_i18n::rawMsg($flashKey, $issue->getId()));
         if (!empty($skippedFiles)) {
             \FriendsOfREDAXO\IssueTracker\UiHelper::flashWarning(rex_i18n::rawMsg('issue_tracker_flash_files_skipped', implode(', ', $skippedFiles)));
         }

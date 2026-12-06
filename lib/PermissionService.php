@@ -96,6 +96,10 @@ class PermissionService
         if (self::isAdmin()) {
             return true;
         }
+        // Entwurf: nur Ersteller (und Admins)
+        if ($issue->isDraft()) {
+            return $issue->getCreatedBy() === self::getUserId();
+        }
         
         $user = self::getUser();
         if ($user === null) {
@@ -123,6 +127,11 @@ class PermissionService
      */
     public static function canView(Issue $issue): bool
     {
+        // Entwurf: nur Ersteller und Admins
+        if ($issue->isDraft()) {
+            return self::isAdmin() || ($issue->getCreatedBy() > 0 && $issue->getCreatedBy() === self::getUserId());
+        }
+
         // Nicht-private Issues sind für alle sichtbar
         if (!$issue->getIsPrivate()) {
             return true;

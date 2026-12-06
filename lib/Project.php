@@ -350,7 +350,7 @@ class Project
     {
         $sql = rex_sql::factory();
         $sql->setQuery(
-            'SELECT status, COUNT(*) as count FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE project_id = ? GROUP BY status',
+            'SELECT status, COUNT(*) as count FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE project_id = ? AND ' . Issue::draftCondition('') . ' GROUP BY status',
             [$this->id]
         );
 

@@ -41,6 +41,8 @@ if ((int) ($state['filter_mentioned'] ?? 0) === 1) {
     $mailboxTitle = $package->i18n('issue_tracker_mail_assigned_to_me');
 } elseif ((int) ($state['filter_created_by'] ?? 0) === $userId && $userId > 0) {
     $mailboxTitle = $package->i18n('issue_tracker_mail_created_by_me');
+} elseif ((int) ($state['filter_draft'] ?? 0) === 1) {
+    $mailboxTitle = $package->i18n('issue_tracker_mail_drafts');
 } elseif ((int) ($state['filter_recent_closed'] ?? 0) === 1) {
     $mailboxTitle = $package->i18n('issue_tracker_mail_recent_closed');
 } elseif ((int) ($state['filter_overdue'] ?? 0) === 1) {
@@ -151,6 +153,8 @@ if (!$isKnowledge && !$isProject) {
         $emptyText = $package->i18n('issue_tracker_mail_empty_watched');
     } elseif ((int) ($state['filter_overdue'] ?? 0) === 1) {
         $emptyText = $package->i18n('issue_tracker_mail_empty_overdue');
+    } elseif ((int) ($state['filter_draft'] ?? 0) === 1) {
+        $emptyText = $package->i18n('issue_tracker_mail_empty_drafts');
     } elseif ((int) ($state['filter_recent_closed'] ?? 0) === 1) {
         $emptyText = $package->i18n('issue_tracker_mail_empty_recent_closed');
     } elseif ((int) ($state['filter_assigned'] ?? 0) === $userId) {
@@ -273,7 +277,7 @@ foreach ($state as $k => $v) {
                 <div class="it-menu-pop it-menu-pop--right it-menu-pop--form">
                     <form method="get" action="<?= rex_url::backendController() ?>">
                         <input type="hidden" name="page" value="issue_tracker/issues/list" />
-                        <?php foreach (['filter_tag', 'filter_assigned', 'filter_project', 'filter_watched', 'filter_mentioned', 'filter_overdue', 'filter_recent_closed', 'search'] as $key): ?>
+                        <?php foreach (['filter_tag', 'filter_assigned', 'filter_project', 'filter_watched', 'filter_mentioned', 'filter_overdue', 'filter_recent_closed', 'filter_draft', 'search'] as $key): ?>
                         <input type="hidden" name="<?= $key ?>" value="<?= rex_escape((string) ($state[$key] ?? '')) ?>" />
                         <?php endforeach; ?>
                         <?php if ($isKnowledge): ?>
@@ -441,6 +445,9 @@ foreach ($state as $k => $v) {
                             <?php endif; ?>
                             <?php if ($issue->isOverdue()): ?>
                             <span class="it-ml-flag it-ml-flag--danger" title="<?= rex_escape($package->i18n('issue_tracker_overdue')) ?>"><i class="rex-icon fa-calendar-times-o" aria-hidden="true"></i><span class="sr-only"><?= $package->i18n('issue_tracker_overdue') ?></span></span>
+                            <?php endif; ?>
+                            <?php if ($issue->isDraft()): ?>
+                            <span class="it-chip it-chip--draft"><i class="rex-icon fa-file-text-o" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_draft') ?></span>
                             <?php endif; ?>
                             <?php if ($issue->getIsPrivate()): ?>
                             <span class="it-ml-icon" title="<?= rex_escape($package->i18n('issue_tracker_private')) ?>"><i class="rex-icon fa-lock" aria-hidden="true"></i><span class="sr-only"><?= $package->i18n('issue_tracker_private') ?></span></span>
