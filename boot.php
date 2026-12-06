@@ -169,7 +169,7 @@ if (rex::isBackend() && rex::getUser()) {
         $unreadCount = \FriendsOfREDAXO\IssueTracker\Message::getUnreadCount(rex::getUser()->getId());
         if ($unreadCount > 0) {
             // Badge setzt issue_tracker.js (kein Inline-Skript; CSS ist in issue_tracker.css)
-            $ep->setSubject($ep->getSubject() . '<span hidden data-it-unread-badge="' . (int) $unreadCount . '"></span>');
+            $ep->setSubject($ep->getSubject() . '<span hidden data-it-unread-badge="' . (int) $unreadCount . '" data-it-inbox-url="' . rex_escape(rex_url::backendPage('issue_tracker/issues/list', ['box' => 'inbox'], false)) . '"></span>');
         }
     });
 }

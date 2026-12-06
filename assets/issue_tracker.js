@@ -332,7 +332,7 @@
 
         // Ungelesene Nachrichten in der Unternavigation (klassische Darstellung)
         var badge = root.querySelector ? root.querySelector('[data-it-unread-badge]') : null;
-        if (badge) { issueTrackerAddMessageBadge(parseInt(badge.getAttribute('data-it-unread-badge'), 10) || 0); }
+        if (badge) { issueTrackerAddMessageBadge(parseInt(badge.getAttribute('data-it-unread-badge'), 10) || 0, badge.getAttribute('data-it-inbox-url')); }
     }
 
     // Mention-Daten (Benutzer) je Inhalt neu lesen
@@ -566,7 +566,7 @@ function toggleEditForm(commentId) {
  * Badge für ungelesene Nachrichten hinzufügen (klassische Darstellung, Unternavigation)
  * @param {number} unreadCount - Anzahl ungelesener Nachrichten
  */
-function issueTrackerAddMessageBadge(unreadCount) {
+function issueTrackerAddMessageBadge(unreadCount, inboxUrl) {
     if (unreadCount <= 0) return;
 
     jQuery(function($) {
@@ -574,6 +574,8 @@ function issueTrackerAddMessageBadge(unreadCount) {
         $(".rex-page-nav > ul > li > a[href*='issue_tracker/issues']").each(function() {
             if ($(this).find(".issue-tracker-message-badge").length === 0) {
                 $(this).append(badge);
+                // Die Zahl zählt ungelesene Nachrichten: der Reiter führt dann in den Posteingang
+                if (inboxUrl) { $(this).attr('href', inboxUrl); }
             }
         });
     });

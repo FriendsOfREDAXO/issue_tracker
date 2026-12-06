@@ -61,14 +61,17 @@ final class AppShell
                     $sectionTitle = (string) $sub->getTitle();
                 }
                 $badge = '';
+                $href = (string) $sub->getHref();
                 if ('issues' === $key) {
                     $unread = Message::getUnreadCount($user->getId());
                     if ($unread > 0) {
+                        // Die Zahl zählt ungelesene Nachrichten – dann führt der Reiter direkt in den Posteingang
+                        $href = rex_url::backendPage('issue_tracker/issues/list', ['box' => 'inbox'], false);
                         $badge = ' <span class="it-app-badge" aria-label="' . rex_escape(rex_i18n::msg('issue_tracker_app_unread', $unread)) . '">' . (int) $unread . '</span>';
                     }
                 }
                 $icon = (string) $sub->getIcon();
-                $tabs .= '<a class="it-app-tab' . ($active ? ' is-active' : '') . '" href="' . rex_escape((string) $sub->getHref()) . '" title="' . rex_escape((string) $sub->getTitle()) . '"' . ($active ? ' aria-current="page"' : '') . '>'
+                $tabs .= '<a class="it-app-tab' . ($active ? ' is-active' : '') . '" href="' . rex_escape($href) . '" title="' . rex_escape((string) $sub->getTitle()) . '"' . ($active ? ' aria-current="page"' : '') . '>'
                     . ('' !== $icon ? '<i class="' . rex_escape($icon) . '" aria-hidden="true"></i> ' : '')
                     . '<span class="it-app-tab-label">' . rex_escape((string) $sub->getTitle()) . '</span>' . $badge . '</a>';
 
