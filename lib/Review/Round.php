@@ -139,7 +139,7 @@ final class Round
     {
         $row = rex_sql::factory()->getArray(
             'SELECT COUNT(*) AS total, SUM(i.status NOT IN ("closed", "rejected")) AS open FROM ' . rex::getTable('issue_tracker_review_anchors') . ' a'
-            . ' JOIN ' . rex::getTable('issue_tracker_issues') . ' i ON i.id = a.issue_id WHERE a.round_id = ?',
+            . ' JOIN ' . rex::getTable('issue_tracker_issues') . ' i ON i.id = a.issue_id WHERE a.round_id = ? AND i.is_draft = 0',
             [$this->id],
         )[0] ?? [];
         return ['open' => (int) ($row['open'] ?? 0), 'total' => (int) ($row['total'] ?? 0)];

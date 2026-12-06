@@ -140,6 +140,17 @@ aus gemeldet wurde, wird mitgespeichert.
 
 Unter „Weitere Angaben“: privat (nur Admins), AddOn, Version, YRewrite-Domains und YForm-Tabellen.
 
+**Als Entwurf speichern** legt das Thema an, ohne jemanden zu benachrichtigen. Ein Entwurf ist nur für den Ersteller und
+Administratoren sichtbar (Postfach **Entwürfe**) und erscheint sonst nirgends – nicht in Listen, Zählern, Wissen,
+Exporten, Reviews oder als Hinweis nach dem Login. **Veröffentlichen** (in der Ansicht oder im Formular) macht ihn für
+alle sichtbar, wahlweise mit den üblichen E-Mails oder ohne.
+
+```php
+$issue->setDraft(true);   // als Entwurf speichern
+$issue->save();
+$issue->publish();        // später veröffentlichen; Benachrichtigung: NotificationService::notifyNewIssue($issue)
+```
+
 ### Projekte, Wissen, Nachrichten
 
 - **Projekte** sind Ordner in der Seitenleiste – mit Farbe, Fälligkeit, Mitgliedern (Owner, Mitglied, Beobachter) und

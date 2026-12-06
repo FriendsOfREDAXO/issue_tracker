@@ -56,7 +56,7 @@ if (!PermissionService::canView($issue)) {
 $itViewToken = rex_csrf_token::factory('issue_tracker_view');
 if ('post' === rex_request_method()) {
     $itViewActions = ['toggle_checklist', 'delete_comment', 'edit_comment', 'toggle_pin', 'toggle_solution', 'add_tag', 'remove_tag',
-        'add_comment', 'change_status', 'send_reminder', 'toggle_watch', 'remove_watcher', 'add_watchers', 'save_announcement', 'resend_issue'];
+        'add_comment', 'change_status', 'send_reminder', 'toggle_watch', 'remove_watcher', 'add_watchers', 'save_announcement', 'resend_issue', 'publish_issue'];
     $itHasAction = in_array(rex_post('func', 'string', ''), ['mark_related', 'unmark_related'], true);
     foreach ($itViewActions as $itKey) {
         $itHasAction = $itHasAction || isset($_POST[$itKey]);
@@ -259,6 +259,22 @@ if (rex_post('toggle_solution', 'int', 0) > 0) {
                 echo rex_view::success($message);
             }
         }
+    }
+}
+
+// Entwurf veröffentlichen (optional ohne E-Mail)
+if (rex_post('publish_issue', 'int', 0) === 1 && $issue->isDraft() && PermissionService::canEdit($issue)) {
+    if ($issue->publish(PermissionService::getUserId())) {
+        if (rex_post('publish_notify', 'int', 0) === 1) {
+            NotificationService::notifyNewIssue($issue);
+            $assignedUser = $issue->getAssignedUserId() ? rex_user::get($issue->getAssignedUserId()) : null;
+            if ($assignedUser) {
+                NotificationService::notifyAssignment($issue, $assignedUser);
+            }
+        }
+        \FriendsOfREDAXO\IssueTracker\UiHelper::flash(rex_i18n::rawMsg('issue_tracker_flash_published', $issue->getId()));
+        header('Location: ' . $itSelfUrl);
+        exit;
     }
 }
 

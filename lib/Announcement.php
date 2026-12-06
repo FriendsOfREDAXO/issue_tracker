@@ -58,7 +58,7 @@ final class Announcement
         $rows = rex_sql::factory()->getArray(
             'SELECT a.* FROM ' . self::table() . ' a JOIN ' . rex::getTable('issue_tracker_issues') . ' i ON i.id = a.issue_id '
             . 'LEFT JOIN ' . self::readsTable() . ' r ON r.announcement_id = a.id AND r.user_id = ? '
-            . 'WHERE a.active = 1 AND r.user_id IS NULL AND (a.valid_until IS NULL OR a.valid_until >= ?) ORDER BY a.id',
+            . 'WHERE a.active = 1 AND i.is_draft = 0 AND r.user_id IS NULL AND (a.valid_until IS NULL OR a.valid_until >= ?) ORDER BY a.id',
             [$user->getId(), date('Y-m-d')],
         );
         foreach ($rows as $row) {

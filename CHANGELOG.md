@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.8.0] – 2026-12-06
+
+### Neu
+- **Entwürfe:** Neue Themen lassen sich mit **Als Entwurf speichern** vorbereiten. Ein Entwurf ist nur für den Ersteller und Administratoren sichtbar und taucht für alle anderen nirgends auf – weder in Listen und Zählern noch im Wissen, in Exporten, Auswertungen, Reviews oder als Hinweis nach dem Login. Solange ein Thema Entwurf ist, gehen keine Benachrichtigungen raus (auch nicht bei Kommentaren, Zuweisung oder Erwähnungen).
+- **Veröffentlichen:** In der Ansicht und im Formular eines Entwurfs; wahlweise mit oder ohne E-Mail. Mit E-Mail werden dieselben Benachrichtigungen verschickt wie beim Anlegen. Das Anlegedatum wird auf den Zeitpunkt der Veröffentlichung gesetzt, der Verlauf vermerkt sie.
+- Postfach **Entwürfe** in der Seitenleiste (eigene Entwürfe, Administratoren sehen alle) und Kennzeichnung in der Liste.
+- API: `Issue::setDraft()`, `Issue::isDraft()`, `Issue::publish()` und `Issue::draftCondition()` für eigene Abfragen.
+
 ## [3.7.1] – 2026-12-02
 
 ### Behoben

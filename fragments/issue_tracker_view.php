@@ -364,6 +364,19 @@ $relatedIssues = $issue->getDuplicates();
             </div>
         </header>
 
+        <?php if ($issue->isDraft()): ?>
+        <div class="it-rp-note it-rp-note--draft" role="status">
+            <p><i class="rex-icon fa-file-text-o" aria-hidden="true"></i> <strong><?= $package->i18n('issue_tracker_draft') ?></strong> – <?= $package->i18n('issue_tracker_draft_info') ?></p>
+            <?php if (PermissionService::canEdit($issue)): ?>
+            <form method="post" action="<?= $selfAction ?>" class="it-draft-publish">
+                <input type="hidden" name="publish_issue" value="1" />
+                <label class="it-check"><input type="checkbox" name="publish_notify" value="1" checked /> <?= $package->i18n('issue_tracker_publish_notify') ?></label>
+                <button type="submit" class="btn btn-primary it-btn-primary btn-sm"><i class="rex-icon fa-paper-plane" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_publish') ?></button>
+            </form>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
         <?php if ($relatedTo !== null && $relatedIssue): ?>
         <div class="it-rp-note">
             <i class="rex-icon fa-link" aria-hidden="true"></i>
@@ -392,7 +405,7 @@ $relatedIssues = $issue->getDuplicates();
             <summary><i class="rex-icon fa-bullhorn" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_announcement') ?><?php if ($ann && $ann->active): ?> <span class="it-badge it-badge--ok"><?= $package->i18n('issue_tracker_announcement_status', $annSeen, $annUsers) ?></span><?php endif; ?></summary>
             <form method="post" action="<?= $selfAction ?>">
                 <input type="hidden" name="save_announcement" value="1" />
-                <p class="help-block"><?= $package->i18n('issue_tracker_announcement_info') ?><?= $issue->getIsPrivate() ? ' <strong>' . $package->i18n('issue_tracker_announcement_private') . '</strong>' : '' ?></p>
+                <p class="help-block"><?= $package->i18n('issue_tracker_announcement_info') ?><?= $issue->getIsPrivate() ? ' <strong>' . $package->i18n('issue_tracker_announcement_private') . '</strong>' : '' ?><?= $issue->isDraft() ? ' <strong>' . $package->i18n('issue_tracker_announcement_draft') . '</strong>' : '' ?></p>
                 <div class="form-group"><label for="it-ann-title-field"><?= $package->i18n('issue_tracker_announcement_title') ?></label><input class="form-control" id="it-ann-title-field" name="announcement_title" maxlength="190" value="<?= rex_escape($ann ? $ann->title : $issue->getTitle()) ?>" /></div>
                 <div class="form-group"><label for="it-ann-text-field"><?= $package->i18n('issue_tracker_announcement_text') ?></label><textarea class="form-control" id="it-ann-text-field" name="announcement_text" rows="5"><?= rex_escape($ann ? $ann->text : '') ?></textarea></div>
                 <div class="form-group"><label for="it-ann-until-field"><?= $package->i18n('issue_tracker_announcement_until') ?></label><input class="form-control" id="it-ann-until-field" type="date" name="announcement_until" value="<?= rex_escape($ann ? $ann->validUntil : '') ?>" /></div>
@@ -639,7 +652,7 @@ $relatedIssues = $issue->getDuplicates();
                             <option value="">-- <?= $package->i18n('issue_tracker_select_open_issue') ?> --</option>
                             <?php
                             $sqlIssues = rex_sql::factory();
-                            $sqlIssues->setQuery('SELECT id, title, category, status FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE id != ? AND status IN ("open", "in_progress", "planned") ORDER BY id DESC LIMIT 100', [$issue->getId()]);
+                            $sqlIssues->setQuery('SELECT id, title, category, status FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE id != ? AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('') . ' AND status IN ("open", "in_progress", "planned") ORDER BY id DESC LIMIT 100', [$issue->getId()]);
                             foreach ($sqlIssues as $issueOption) {
                                 echo '<option value="' . (int) $issueOption->getValue('id') . '">#' . (int) $issueOption->getValue('id') . ' - ' . rex_escape($issueOption->getValue('title'))
                                     . ' (' . rex_escape($package->i18n('issue_tracker_status_' . $issueOption->getValue('status'))) . ', ' . rex_escape($issueOption->getValue('category')) . ')</option>';

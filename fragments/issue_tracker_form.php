@@ -39,6 +39,14 @@ $advancedHasValues = ($issue->getVersion() ?? '') !== '' || !empty($issue->getDo
 
 $cancelUrl = $isNew ? rex_url::backendPage('issue_tracker/issues') : rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $issue->getId()]);
 $submitLabel = $isNew ? $package->i18n('issue_tracker_mail_create') : $package->i18n('issue_tracker_mail_save_changes');
+// Entwurf: neue Themen können als Entwurf gespeichert werden; ein Entwurf wird gespeichert oder veröffentlicht.
+// Reihenfolge im Quelltext = Standardknopf bei Enter: neu → „Erstellen“, Entwurf → „Entwurf speichern“ (nie versehentlich veröffentlichen)
+$isDraft = !$isNew && $issue->isDraft();
+$draftButton = '<button type="submit" name="as_draft" value="1" class="btn btn-default it-btn-draft">' . $package->i18n($isDraft ? 'issue_tracker_draft_save' : 'issue_tracker_draft_save_as') . '</button>';
+$primaryButton = $isDraft
+    ? '<button type="submit" name="publish" value="1" class="btn btn-primary it-btn-primary"><i class="rex-icon fa-paper-plane" aria-hidden="true"></i> ' . $package->i18n('issue_tracker_publish') . '</button>'
+    : '<button type="submit" class="btn btn-primary it-btn-primary">' . $submitLabel . '</button>';
+$submitButtons = '<span class="it-btn-group">' . ($isDraft ? $draftButton . $primaryButton : $primaryButton . ($isNew ? $draftButton : '')) . '</span>';
 ?>
 
 <?php
@@ -100,9 +108,13 @@ $tagApiUrl = PermissionService::canManageTags() ? rex_url::backendPage('issue_tr
                 <button type="button" class="it-tb-btn" data-toggle="modal" data-target="#issue-help-modal" title="<?= rex_escape($package->i18n('issue_tracker_help')) ?>"><i class="rex-icon fa-question-circle" aria-hidden="true"></i><span class="sr-only"><?= $package->i18n('issue_tracker_help') ?></span></button>
                 <?php endif; ?>
                 <a href="<?= $cancelUrl ?>" class="btn btn-default" data-it-cancel><?= $package->i18n('issue_tracker_cancel') ?></a>
-                <button type="submit" class="btn btn-primary it-btn-primary"><?= $submitLabel ?></button>
+                <?= $submitButtons ?>
             </div>
         </div>
+
+        <?php if ($isDraft): ?>
+        <div class="it-rp-note it-rp-note--draft"><i class="rex-icon fa-file-text-o" aria-hidden="true"></i> <strong><?= $package->i18n('issue_tracker_draft') ?></strong> – <?= $package->i18n('issue_tracker_draft_info') ?></div>
+        <?php endif; ?>
 
         <?php if ($assignError || $titleError || $urlError): ?>
         <div class="it-form-summary" role="alert">
@@ -424,7 +436,10 @@ $tagApiUrl = PermissionService::canManageTags() ? rex_url::backendPage('issue_tr
 
         <div class="it-sheet-foot">
             <a href="<?= $cancelUrl ?>" class="btn btn-default" data-it-cancel><?= $package->i18n('issue_tracker_cancel') ?></a>
-            <button type="submit" class="btn btn-primary it-btn-primary"><?= $submitLabel ?></button>
+            <?php if ($isDraft): ?>
+            <label class="it-check it-draft-notify"><input type="checkbox" name="publish_notify" value="1" checked /> <?= $package->i18n('issue_tracker_publish_notify') ?></label>
+            <?php endif; ?>
+            <?= $submitButtons ?>
         </div>
     </form>
 

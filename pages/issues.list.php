@@ -116,6 +116,7 @@ if ($savedFilterTokenOk && rex_post('save_filter', 'int', 0) === 1) {
             'filter_mentioned' => rex_post('filter_mentioned', 'int', 0),
             'filter_overdue' => rex_post('filter_overdue', 'int', 0),
             'filter_recent_closed' => rex_post('filter_recent_closed', 'int', 0),
+            'filter_draft' => rex_post('filter_draft', 'int', 0),
             'search' => rex_post('search', 'string', ''),
         ];
 
@@ -152,7 +153,7 @@ if ($savedFilterTokenOk && rex_post('set_default_filter', 'int', 0) > 0) {
 // Session-Key für Filter
 $sessionKey = 'issue_tracker_filter';
 $filterKeys = ['filter_status' => 'string', 'filter_category' => 'string', 'filter_tag' => 'int', 'filter_created_by' => 'int', 'filter_assigned' => 'int',
-    'filter_project' => 'int', 'filter_watched' => 'int', 'filter_mentioned' => 'int', 'filter_overdue' => 'int', 'filter_recent_closed' => 'int', 'search' => 'string'];
+    'filter_project' => 'int', 'filter_watched' => 'int', 'filter_mentioned' => 'int', 'filter_overdue' => 'int', 'filter_recent_closed' => 'int', 'filter_draft' => 'int', 'search' => 'string'];
 // Zuletzt genutztes Postfach pro Benutzer (wird beim nächsten Öffnen wiederhergestellt)
 $lastBoxKey = 'last_box_' . $currentUserId;
 
@@ -229,6 +230,7 @@ $filterWatched = $filterState['filter_watched'];
 $filterMentioned = $filterState['filter_mentioned'];
 $filterOverdue = $filterState['filter_overdue'];
 $filterRecentClosed = (int) ($filterState['filter_recent_closed'] ?? 0);
+$filterDraft = (int) ($filterState['filter_draft'] ?? 0);
 $searchTerm = $filterState['search'];
 
 // Modus: Themen, Projekt-Ordner, Wissen (Status „Info“) oder Nachrichten
@@ -422,7 +424,10 @@ if ($sortColumn === 'priority') {
 $where = [];
 $joins = '';
 
-if ($filterRecentClosed === 1) {
+if ($filterDraft === 1) {
+    // Entwürfe: eigene, Admins sehen alle – unabhängig vom Status
+    $where[] = 'i.is_draft = 1' . (PermissionService::isAdmin() ? '' : ' AND i.created_by = ' . PermissionService::getUserId());
+} elseif ($filterRecentClosed === 1) {
     // Kürzlich geschlossen: in den letzten 7 Tagen (Uhrzeit aus PHP, nicht aus der Datenbank)
     $where[] = "i.status = 'closed' AND i.closed_at >= " . $escapeSql->escape(date('Y-m-d H:i:s', time() - 7 * 86400));
 } elseif ($filterStatus === '_all_') {
@@ -481,6 +486,10 @@ if ($searchTerm !== '') {
 // Filter für private Issues: Nur Ersteller und Admins können private Issues sehen
 if (!PermissionService::isAdmin()) {
     $where[] = '(i.is_private = 0 OR i.created_by = ' . PermissionService::getUserId() . ')';
+}
+// Entwürfe anderer nur im Postfach „Entwürfe“ (und dort nur für Admins)
+if ($filterDraft !== 1) {
+    $where[] = Issue::draftCondition('i');
 }
 
 $whereClause = !empty($where) ? ' WHERE ' . implode(' AND ', $where) : '';

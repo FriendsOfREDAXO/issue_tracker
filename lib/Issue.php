@@ -30,6 +30,7 @@ class Issue
     private ?DateTime $dueDate = null;
     private bool $isPrivate = false;
     private bool $notified = false;
+    private bool $isDraft = false;
     private int $createdBy = 0;
     private ?DateTime $createdAt = null;
     private ?DateTime $updatedAt = null;
@@ -82,7 +83,8 @@ class Issue
             $params[] = $category;
         }
 
-        $whereClause = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+        $where[] = self::draftCondition('');
+        $whereClause = ' WHERE ' . implode(' AND ', $where);
         $sql->setQuery(
             'SELECT * FROM ' . rex::getTable('issue_tracker_issues') . $whereClause . ' ORDER BY created_at DESC',
             $params,
@@ -113,6 +115,7 @@ class Issue
         $issue->version = $sql->hasValue('version') && $sql->getValue('version') ? (string) $sql->getValue('version') : null;
         $issue->isPrivate = (bool) $sql->getValue('is_private');
         $issue->notified = (bool) $sql->getValue('notified');
+        $issue->isDraft = $sql->hasValue('is_draft') && (bool) $sql->getValue('is_draft');
         $issue->createdBy = (int) $sql->getValue('created_by');
         $issue->guestId = $sql->hasValue('guest_id') ? (int) $sql->getValue('guest_id') : 0;
         $issue->createdAt = new DateTime((string) $sql->getValue('created_at'));
@@ -189,6 +192,7 @@ class Issue
         $sql->setValue('due_date', $this->dueDate ? $this->dueDate->format('Y-m-d H:i:s') : null);
         $sql->setValue('is_private', $this->isPrivate ? 1 : 0);
         $sql->setValue('notified', $this->notified ? 1 : 0);
+        $sql->setValue('is_draft', $this->isDraft ? 1 : 0);
         $sql->setValue('domain_ids', !empty($this->domainIds) ? json_encode($this->domainIds) : null);
         $sql->setValue('yform_tables', !empty($this->yformTables) ? json_encode($this->yformTables) : null);
         $sql->setValue('project_id', $this->projectId);
@@ -214,6 +218,18 @@ class Issue
         }
 
         return true;
+    }
+
+    /**
+     * SQL-Bedingung: Entwürfe sieht in Listen, Zählern und Auswertungen nur, wer sie angelegt hat.
+     * Ohne Benutzer (Cronjob, Export ohne Anmeldung) werden Entwürfe ganz ausgeblendet.
+     */
+    public static function draftCondition(string $alias = 'i', ?int $userId = null): string
+    {
+        $col = '' === $alias ? '' : $alias . '.';
+        $userId ??= PermissionService::getUserId();
+
+        return $userId > 0 ? '(' . $col . 'is_draft = 0 OR ' . $col . 'created_by = ' . $userId . ')' : $col . 'is_draft = 0';
     }
 
     /** SQL-Bedingung für das Wissen: Status „Info“ oder Tag „Info“ – mit Tag auch geschlossene Themen */
@@ -458,6 +474,38 @@ class Issue
     public function setIsPrivate(bool $isPrivate): void
     {
         $this->isPrivate = $isPrivate;
+    }
+
+    /** Entwurf: nur für Ersteller und Admins sichtbar, keine Benachrichtigungen bis zur Veröffentlichung */
+    public function isDraft(): bool
+    {
+        return $this->isDraft;
+    }
+
+    public function setDraft(bool $isDraft): void
+    {
+        $this->isDraft = $isDraft;
+    }
+
+    /**
+     * Entwurf veröffentlichen: ab jetzt für alle sichtbar, Anlegedatum = Zeitpunkt der Veröffentlichung.
+     * Benachrichtigungen verschickt der Aufrufer (NotificationService::notifyNewIssue), wenn gewünscht.
+     */
+    public function publish(?int $userId = null): bool
+    {
+        if (!$this->isDraft || 0 === $this->id) {
+            return false;
+        }
+        $this->isDraft = false;
+        $this->createdAt = new DateTime();
+        $now = $this->createdAt->format('Y-m-d H:i:s');
+        rex_sql::factory()->setQuery(
+            'UPDATE ' . rex::getTable('issue_tracker_issues') . ' SET is_draft = 0, created_at = ?, updated_at = ? WHERE id = ?',
+            [$now, $now, $this->id],
+        );
+        HistoryService::add($this->id, $userId ?? PermissionService::getUserId(), 'published');
+
+        return true;
     }
 
     public function isNotified(): bool
@@ -724,7 +772,7 @@ class Issue
     {
         $sql = rex_sql::factory();
         $sql->setQuery(
-            'SELECT * FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE duplicate_of = ? ORDER BY created_at DESC',
+            'SELECT * FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE duplicate_of = ? AND ' . self::draftCondition('') . ' ORDER BY created_at DESC',
             [$this->id],
         );
 
@@ -847,7 +895,7 @@ class Issue
     {
         $sql = rex_sql::factory();
         $sql->setQuery(
-            'SELECT * FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE project_id = ? ORDER BY created_at DESC',
+            'SELECT * FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE project_id = ? AND ' . self::draftCondition('') . ' ORDER BY created_at DESC',
             [$projectId],
         );
 

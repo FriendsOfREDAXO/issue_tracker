@@ -202,7 +202,7 @@ final class ReviewService
         $rows = rex_sql::factory()->getArray(
             'SELECT a.*, i.title, i.description, i.status, i.created_by, i.guest_id, i.created_at AS issue_created FROM ' . rex::getTable('issue_tracker_review_anchors') . ' a'
             . ' JOIN ' . rex::getTable('issue_tracker_issues') . ' i ON i.id = a.issue_id'
-            . ' WHERE ' . $where . ' AND i.is_private = 0 ORDER BY i.created_at',
+            . ' WHERE ' . $where . ' AND i.is_private = 0 AND i.is_draft = 0 ORDER BY i.created_at',
             $params,
         );
         $statuses = self::statusLabels();
