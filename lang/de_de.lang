@@ -294,6 +294,11 @@ issue_tracker_markdown_supported = Markdown wird unterstützt
 issue_tracker_email_new_issue_subject = Neues Thema: {0}
 issue_tracker_email_new_comment_subject = Neuer Kommentar zu Thema #{0}: {1}
 issue_tracker_email_status_change_subject = Status geändert: Thema #{0}: {1}
+issue_tracker_email_closed_comment_subject = Geschlossen via Kommentar: Issue #{0}: {1}
+issue_tracker_email_mention_subject = {0} hat Sie in Issue #{1} erwähnt
+issue_tracker_email_watcher_subject = Beobachter: Issue #{0} – {1}
+issue_tracker_email_duplicate_marked_subject = Issue #{0} als Duplikat markiert
+issue_tracker_email_duplicate_found_subject = Duplikat zu Issue #{0} gefunden
 issue_tracker_email_assignment_subject = Thema zugewiesen: #{0}: {1}
 
 # Benutzer-Einstellungen

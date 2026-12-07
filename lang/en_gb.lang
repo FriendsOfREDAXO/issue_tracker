@@ -294,6 +294,11 @@ issue_tracker_markdown_supported = Markdown is supported
 issue_tracker_email_new_issue_subject = New Issue: {0}
 issue_tracker_email_new_comment_subject = New Comment on Issue #{0}: {1}
 issue_tracker_email_status_change_subject = Status Changed: Issue #{0}: {1}
+issue_tracker_email_closed_comment_subject = Closed via comment: Issue #{0}: {1}
+issue_tracker_email_mention_subject = {0} mentioned you in issue #{1}
+issue_tracker_email_watcher_subject = Watching: Issue #{0} – {1}
+issue_tracker_email_duplicate_marked_subject = Issue #{0} marked as duplicate
+issue_tracker_email_duplicate_found_subject = Duplicate of issue #{0} found
 issue_tracker_email_assignment_subject = Issue Assigned: #{0}: {1}
 
 # User Preferences
