@@ -62,6 +62,9 @@ $users = $this->getVar('users', []);
 $t = static fn (string $n): string => rex::getTable('issue_tracker_' . $n);
 $vis = (PermissionService::isAdmin() ? '1=1' : '(i.is_private = 0 OR i.created_by = ' . $userId . ')') . ' AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('i', $userId);
 $active = "i.status != 'closed'";
+// Projekte mit eigenem Postfach zählen nur in ihrem Ordner; „Neu“ = seit dem letzten Öffnen
+$sep = Project::ownInboxCondition('i');
+$unreadSql = \FriendsOfREDAXO\IssueTracker\Issue::unreadCondition('i', $userId);
 $count = static function (string $sql): array {
     $out = [];
     foreach (rex_sql::factory()->getArray($sql) as $row) {
@@ -69,21 +72,23 @@ $count = static function (string $sql): array {
     }
     return $out;
 };
-$byStatus = $count('SELECT i.status AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis GROUP BY i.status");
+$byStatus = $count('SELECT i.status AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND $sep GROUP BY i.status");
 $byProject = $count('SELECT i.project_id AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND $active AND i.project_id IS NOT NULL GROUP BY i.project_id");
-$byTag = $count('SELECT it.tag_id AS k, COUNT(DISTINCT i.id) AS c FROM ' . $t('issues') . ' i INNER JOIN ' . $t('issue_tags') . " it ON it.issue_id = i.id WHERE $vis AND $active GROUP BY it.tag_id");
-$byCategory = $count('SELECT i.category AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND $active GROUP BY i.category");
+$newByProject = $count('SELECT i.project_id AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND $active AND i.project_id IS NOT NULL AND $unreadSql GROUP BY i.project_id");
+$byTag = $count('SELECT it.tag_id AS k, COUNT(DISTINCT i.id) AS c FROM ' . $t('issues') . ' i INNER JOIN ' . $t('issue_tags') . " it ON it.issue_id = i.id WHERE $vis AND $sep AND $active GROUP BY it.tag_id");
+$byCategory = $count('SELECT i.category AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND $sep AND $active GROUP BY i.category");
 $fav = rex_sql::factory()->getArray(
     'SELECT'
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $active) AS active_all,"
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $active AND i.assigned_user_id = $userId) AS mine,"
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $active AND i.created_by = $userId) AS created,"
-    . ' (SELECT COUNT(DISTINCT i.id) FROM ' . $t('issues') . ' i INNER JOIN ' . $t('watchers') . " w ON w.issue_id = i.id AND w.user_id = $userId WHERE $vis AND $active) AS watched,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND $active) AS active_all,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND $active AND $unreadSql) AS active_new,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND $active AND i.assigned_user_id = $userId) AS mine,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND $active AND i.created_by = $userId) AS created,"
+    . ' (SELECT COUNT(DISTINCT i.id) FROM ' . $t('issues') . ' i INNER JOIN ' . $t('watchers') . " w ON w.issue_id = i.id AND w.user_id = $userId WHERE $vis AND $sep AND $active) AS watched,"
     . ' (SELECT COUNT(DISTINCT i.id) FROM ' . $t('issues') . ' i INNER JOIN ' . $t('mentions') . " m ON m.issue_id = i.id AND m.mentioned_user_id = $userId AND m.read_at IS NULL WHERE $vis) AS mentioned_unread,"
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $active AND i.due_date IS NOT NULL AND i.due_date < NOW()) AS overdue,"
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND i.due_date IS NOT NULL) AS with_due,"
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND i.status = 'closed' AND i.closed_at >= " . rex_sql::factory()->escape(date('Y-m-d H:i:s', time() - 7 * 86400)) . ') AS recent_closed,'
-    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis) AS all_issues,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND $active AND i.due_date IS NOT NULL AND i.due_date < NOW()) AS overdue,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND i.due_date IS NOT NULL) AS with_due,"
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep AND i.status = 'closed' AND i.closed_at >= " . rex_sql::factory()->escape(date('Y-m-d H:i:s', time() - 7 * 86400)) . ') AS recent_closed,'
+    . ' (SELECT COUNT(*) FROM ' . $t('issues') . " i WHERE $vis AND $sep) AS all_issues,"
     . ' (SELECT COUNT(*) FROM ' . $t('issues') . ' i WHERE i.is_draft = 1' . (PermissionService::isAdmin() ? '' : " AND i.created_by = $userId") . ') AS drafts'
 )[0] ?? [];
 $byKnowledgeCategory = $count('SELECT i.category AS k, COUNT(*) AS c FROM ' . $t('issues') . " i WHERE $vis AND " . \FriendsOfREDAXO\IssueTracker\Issue::knowledgeCondition() . ' GROUP BY i.category');
@@ -110,12 +115,14 @@ $statusDot = static fn (string $status): string => '<span class="it-dot it-dot--
 /**
  * @param array<string, int|string> $params
  */
-$item = static function (string $label, array $params, string $icon, ?int $cnt = null, string $extraClass = '', string $title = '', string $countClass = '') use ($url, $isActive): string {
+$newBadge = static fn (int $n): string => $n > 0 ? '<span class="it-mbx-new" title="' . rex_escape(rex_i18n::msg('issue_tracker_mail_new_title', (string) $n)) . '">' . rex_escape(rex_i18n::msg('issue_tracker_mail_new_count', (string) $n)) . '</span>' : '';
+$item = static function (string $label, array $params, string $icon, ?int $cnt = null, string $extraClass = '', string $title = '', string $countClass = '', int $newCnt = 0) use ($url, $isActive, $newBadge): string {
     $active = $isActive($params);
     return '<li><a class="it-mbx-item' . ($active ? ' is-active' : '') . $extraClass . '" href="' . $url($params) . '"'
         . ($active ? ' aria-current="page"' : '') . ($title !== '' ? ' title="' . rex_escape($title) . '"' : '') . '>'
         . $icon
         . '<span class="it-mbx-label">' . rex_escape($label) . '</span>'
+        . $newBadge($newCnt)
         . ($cnt !== null && $cnt > 0 ? '<span class="it-mbx-count' . $countClass . '">' . $cnt . '</span>' : '')
         . '</a></li>';
 };
@@ -200,7 +207,7 @@ $savedFilterTokenField = rex_csrf_token::factory('issue_tracker_saved_filter')->
 
     <?php ob_start(); ?>
         <ul class="it-mbx-list">
-            <?= $item($package->i18n('issue_tracker_all_active'), [], $fa('fa-inbox'), (int) ($fav['active_all'] ?? 0)) ?>
+            <?= $item($package->i18n('issue_tracker_all_active'), [], $fa('fa-inbox'), (int) ($fav['active_all'] ?? 0), '', '', '', (int) ($fav['active_new'] ?? 0)) ?>
             <?= $item($package->i18n('issue_tracker_mail_assigned_to_me'), ['filter_assigned' => $userId], $fa('fa-user'), (int) ($fav['mine'] ?? 0)) ?>
             <?= $item($package->i18n('issue_tracker_mail_created_by_me'), ['filter_created_by' => $userId], $fa('fa-paper-plane-o'), (int) ($fav['created'] ?? 0)) ?>
             <?= $item($package->i18n('issue_tracker_mail_watched'), ['filter_watched' => 1], $fa('fa-eye'), (int) ($fav['watched'] ?? 0)) ?>
@@ -244,6 +251,7 @@ $savedFilterTokenField = rex_csrf_token::factory('issue_tracker_saved_filter')->
                 <a class="it-mbx-item<?= $pActive ? ' is-active' : '' ?>" href="<?= $url(['filter_project' => $pid]) ?>"<?= $pActive ? ' aria-current="page"' : '' ?>>
                     <span class="it-mbx-icon"><span class="it-dot it-dot--custom" style="<?= rex_escape(preg_match('/^#[0-9a-f]{3,8}$/i', $project->getColor()) ? '--c:' . $project->getColor() : '--c:#7c7c82') ?>" aria-hidden="true"></span></span>
                     <span class="it-mbx-label"><?= rex_escape($project->getName()) ?><?php if ($archived): ?> <span class="sr-only">(<?= $package->i18n('issue_tracker_project_status_' . $project->getStatus()) ?>)</span><?php endif; ?></span>
+                    <?= $newBadge((int) ($newByProject[(string) $pid] ?? 0)) ?>
                     <?php if (($byProject[(string) $pid] ?? 0) > 0): ?><span class="it-mbx-count"><?= (int) $byProject[(string) $pid] ?></span><?php endif; ?>
                 </a>
                 <?php if ($canManageProject): ?>
@@ -280,6 +288,7 @@ $savedFilterTokenField = rex_csrf_token::factory('issue_tracker_saved_filter')->
                 <a class="it-mbx-item<?= $pActive ? ' is-active' : '' ?>" href="<?= $url(['filter_project' => $pid]) ?>"<?= $pActive ? ' aria-current="page"' : '' ?>>
                     <span class="it-mbx-icon"><span class="it-dot it-dot--custom" style="<?= rex_escape(preg_match('/^#[0-9a-f]{3,8}$/i', $project->getColor()) ? '--c:' . $project->getColor() : '--c:#7c7c82') ?>" aria-hidden="true"></span></span>
                     <span class="it-mbx-label"><?= rex_escape($project->getName()) ?><?php if ($archived): ?> <span class="sr-only">(<?= $package->i18n('issue_tracker_project_status_' . $project->getStatus()) ?>)</span><?php endif; ?></span>
+                    <?= $newBadge((int) ($newByProject[(string) $pid] ?? 0)) ?>
                     <?php if (($byProject[(string) $pid] ?? 0) > 0): ?><span class="it-mbx-count"><?= (int) $byProject[(string) $pid] ?></span><?php endif; ?>
                 </a>
                 <?php if ($canManageProject): ?>

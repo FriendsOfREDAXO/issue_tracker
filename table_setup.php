@@ -204,6 +204,7 @@ rex_sql_table::get(rex::getTable('issue_tracker_projects'))
     ->ensureColumn(new rex_sql_column('description', 'text', true))
     ->ensureColumn(new rex_sql_column('status', 'varchar(20)', false, 'active'))
     ->ensureColumn(new rex_sql_column('is_private', 'tinyint(1)', false, '0'))
+    ->ensureColumn(new rex_sql_column('own_inbox', 'tinyint(1)', false, '0'))
     ->ensureColumn(new rex_sql_column('due_date', 'datetime', true))
     ->ensureColumn(new rex_sql_column('color', 'varchar(7)', false, '#007bff'))
     ->ensureColumn(new rex_sql_column('created_by', 'int(10) unsigned'))
@@ -383,3 +384,17 @@ rex_sql_table::get(rex::getTable('issue_tracker_announcement_reads'))
     ->ensureColumn(new rex_sql_column('read_at', 'datetime'))
     ->ensureIndex(new rex_sql_index('announcement_user', ['announcement_id', 'user_id'], rex_sql_index::UNIQUE))
     ->ensure();
+
+// Lesestand je Thema und Benutzer (Kennzeichnung „Neu“ in Liste und Postfächern)
+rex_sql_table::get(rex::getTable('issue_tracker_issue_reads'))
+    ->ensurePrimaryIdColumn()
+    ->ensureColumn(new rex_sql_column('issue_id', 'int(10) unsigned'))
+    ->ensureColumn(new rex_sql_column('user_id', 'int(10) unsigned'))
+    ->ensureColumn(new rex_sql_column('read_at', 'datetime'))
+    ->ensureIndex(new rex_sql_index('issue_user', ['issue_id', 'user_id'], rex_sql_index::UNIQUE))
+    ->ensure();
+
+// Ab diesem Zeitpunkt gilt Neues als ungelesen – ältere Themen und Kommentare nicht (sonst wäre beim Einführen alles „neu“)
+if ('' === (string) rex_config::get('issue_tracker', 'unread_since', '')) {
+    rex_config::set('issue_tracker', 'unread_since', date('Y-m-d H:i:s'));
+}

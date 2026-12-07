@@ -232,6 +232,48 @@ class Issue
         return $userId > 0 ? '(' . $col . 'is_draft = 0 OR ' . $col . 'created_by = ' . $userId . ')' : $col . 'is_draft = 0';
     }
 
+    /**
+     * SQL-Bedingung „neu für den Benutzer“: Thema oder Kommentar eines anderen Benutzers nach dem letzten Öffnen
+     * (und nach Einführung der Funktion, Einstellung unread_since). Eigene Beiträge machen ein Thema nicht neu.
+     */
+    public static function unreadCondition(string $alias = 'i', ?int $userId = null): string
+    {
+        $userId ??= PermissionService::getUserId();
+        if ($userId <= 0) {
+            return '0 = 1';
+        }
+        $col = '' === $alias ? '' : $alias . '.';
+        $since = rex_sql::factory()->escape((string) (\rex_config::get('issue_tracker', 'unread_since', '') ?: date('Y-m-d H:i:s')));
+        $seen = 'GREATEST(' . $since . ', COALESCE((SELECT ur.read_at FROM ' . rex::getTable('issue_tracker_issue_reads') . ' ur WHERE ur.issue_id = ' . $col . 'id AND ur.user_id = ' . $userId . "), '1970-01-01'))";
+
+        return '((' . $col . 'created_by <> ' . $userId . ' AND ' . $col . 'created_at > ' . $seen . ')'
+            . ' OR EXISTS (SELECT 1 FROM ' . rex::getTable('issue_tracker_comments') . ' uc WHERE uc.issue_id = ' . $col . 'id AND uc.created_by <> ' . $userId . ' AND uc.created_at > ' . $seen . '))';
+    }
+
+    /** Thema für den Benutzer als gelesen markieren (beim Öffnen) */
+    public static function markRead(int $issueId, int $userId): void
+    {
+        if ($issueId <= 0 || $userId <= 0) {
+            return;
+        }
+        rex_sql::factory()->setQuery(
+            'INSERT INTO ' . rex::getTable('issue_tracker_issue_reads') . ' (issue_id, user_id, read_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE read_at = VALUES(read_at)',
+            [$issueId, $userId, date('Y-m-d H:i:s')]
+        );
+    }
+
+    /** IDs der für den Benutzer neuen Themen unter den übergebenen */
+    public static function unreadIds(array $issueIds, ?int $userId = null): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $issueIds)));
+        if ([] === $ids) {
+            return [];
+        }
+        $rows = rex_sql::factory()->getArray('SELECT i.id FROM ' . rex::getTable('issue_tracker_issues') . ' i WHERE i.id IN (' . implode(',', $ids) . ') AND ' . self::unreadCondition('i', $userId));
+
+        return array_map(static fn (array $r): int => (int) $r['id'], $rows);
+    }
+
     /** SQL-Bedingung für das Wissen: Status „Info“ oder Tag „Info“ – mit Tag auch geschlossene Themen */
     public static function knowledgeCondition(string $alias = 'i'): string
     {

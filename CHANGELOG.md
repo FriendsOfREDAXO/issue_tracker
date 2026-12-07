@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
 ## Unveröffentlicht
 
+### Neu
+- **Projekt als eigenes Postfach:** Schalter „Eigenes Postfach“ unter „Erweitert“ im Projektformular. Die Themen des Projekts erscheinen nur in seinem Ordner, nicht mehr unter „Alle aktiven“ und den übrigen Postfächern und Zählern (Suche, Erwähnungen und Entwürfe finden sie weiter).
+- **„Neu“-Kennzeichnung:** Themen und Kommentare anderer Benutzer seit dem letzten Öffnen sind in der Liste (Postfach und Tabelle) mit „Neu“ markiert; „Alle aktiven“ und die Projektordner zeigen die Anzahl als Badge. Beim Öffnen gilt ein Thema als gelesen (Tabelle `issue_tracker_issue_reads`). Ältere Beiträge vor dem Update gelten als gelesen.
+- API: `Issue::unreadCondition()`, `Issue::unreadIds()`, `Issue::markRead()`, `Project::ownInboxCondition()`, `Project::setOwnInbox()` / `getOwnInbox()`.
+
+### Geändert
 - E-Mail-Benachrichtigungen: Betreff und Klartext-Mails (Schließen per Kommentar, Erwähnung, Beobachter, Duplikat, Erinnerung) in der Sprache des Empfängers statt fest auf Deutsch
 
 ## [3.8.2] – 2026-12-06

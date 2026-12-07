@@ -48,7 +48,7 @@ if (!isset($colors[$currentColor]) && preg_match('/^#[0-9a-f]{3,8}$/i', $current
 $status = $project->getStatus() ?: 'active';
 $dueDate = $project->getDueDate();
 // „Erweitert“ öffnet sich, wenn dort etwas vom Standard abweicht
-$advancedOpen = 'active' !== $status || null !== $dueDate || $project->getIsPrivate();
+$advancedOpen = 'active' !== $status || null !== $dueDate || $project->getIsPrivate() || $project->getOwnInbox();
 
 $title = $isNew ? $t('issue_tracker_project_create') : $t('issue_tracker_project_edit');
 $heading = !$isNew && '' !== trim($project->getName()) ? $project->getName() : $title;
@@ -115,6 +115,12 @@ $privateField = UiHelper::field(
     $t('issue_tracker_ui_f_project_private_help'),
     'project-private'
 );
+$ownInboxField = UiHelper::field(
+    $t('issue_tracker_ui_f_project_own_inbox'),
+    UiHelper::switch('own_inbox', $project->getOwnInbox(), 'project-own-inbox'),
+    $t('issue_tracker_ui_f_project_own_inbox_help'),
+    'project-own-inbox'
+);
 ?>
 
 <div class="issue-tracker-project-form">
@@ -142,7 +148,7 @@ $privateField = UiHelper::field(
             <?= $membersField ?>
         </div>
 
-        <?= UiHelper::advanced('<div class="it-group">' . $statusField . $dueField . $privateField . '</div>', $advancedOpen, $t('issue_tracker_ui_f_project_advanced_hint')) ?>
+        <?= UiHelper::advanced('<div class="it-group">' . $statusField . $dueField . $privateField . $ownInboxField . '</div>', $advancedOpen, $t('issue_tracker_ui_f_project_advanced_hint')) ?>
 
         <div class="it-settings-actions">
             <a href="<?= $isNew ? rex_url::backendPage('issue_tracker/issues/list') : rex_url::backendPage('issue_tracker/issues/list', ['filter_status' => '', 'filter_project' => $project->getId()]) ?>" class="btn btn-default"><?= rex_escape($t('issue_tracker_ui_cancel')) ?></a>

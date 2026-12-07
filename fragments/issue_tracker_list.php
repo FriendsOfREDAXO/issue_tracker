@@ -19,6 +19,7 @@ $sortColumn = $this->getVar('sortColumn', 'created_at');
 $sortOrder = $this->getVar('sortOrder', 'DESC');
 $watchedIds = $this->getVar('watchedIds', []);
 $unreadMentionIds = $this->getVar('unreadMentionIds', []);
+$unreadIds = $this->getVar('unreadIds', []);
 $selectedIssueId = (int) $this->getVar('selectedIssueId', 0);
 $viewMode = $this->getVar('viewMode', 'mail');
 $state = $this->getVar('filterState', []);
@@ -397,6 +398,7 @@ foreach ($state as $k => $v) {
                 $tags = $issue->getTags();
                 $isSel = $iid === $selectedIssueId;
                 $unread = in_array($iid, $unreadMentionIds, true);
+                $isNew = !$isKnowledge && in_array($iid, $unreadIds, true);
                 $prio = $issue->getPriority();
                 $whoFrom = $issue->getAuthorName('–');
                 $whoTo = $issue->getAssignedUserId() === null ? $package->i18n('issue_tracker_assigned_all_users') : UiHelper::userName($assigned, '–');
@@ -406,7 +408,7 @@ foreach ($state as $k => $v) {
                 $canQuickTag = !$isKnowledge && PermissionService::canEdit($issue);
             ?>
             <li<?= $canQuickTag ? ' class="has-qtag"' : '' ?>>
-                <a class="it-ml-row<?= $isSel ? ' is-selected' : '' ?><?= $unread ? ' is-unread' : '' ?>" href="<?= $listUrl($carry + ['issue_id' => $iid]) ?>"
+                <a class="it-ml-row<?= $isSel ? ' is-selected' : '' ?><?= $unread || $isNew ? ' is-unread' : '' ?>" href="<?= $listUrl($carry + ['issue_id' => $iid]) ?>"
                    data-issue-id="<?= $iid ?>" data-view-href="<?= rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $iid]) ?>"<?= $isSel ? ' aria-current="true"' : '' ?>>
                     <span class="it-ml-mark">
                         <?php if ($isKnowledge): ?>
@@ -419,6 +421,7 @@ foreach ($state as $k => $v) {
                     </span>
                     <span class="it-ml-main">
                         <span class="it-ml-line1">
+                            <?php if ($isNew): ?><span class="it-new-badge"><?= $package->i18n('issue_tracker_mail_new') ?></span><?php endif; ?>
                             <span class="it-ml-subject"><?= rex_escape($issue->getTitle()) ?></span>
                             <?php $rowDate = $isKnowledge ? ($issue->getUpdatedAt() ?? $issue->getCreatedAt()) : ((int) ($state['filter_recent_closed'] ?? 0) === 1 ? ($issue->getClosedAt() ?? $issue->getCreatedAt()) : $issue->getCreatedAt()); ?>
                             <time class="it-ml-date" datetime="<?= $rowDate ? $rowDate->format('c') : '' ?>"><?= rex_escape(UiHelper::relDate($rowDate)) ?></time>
@@ -508,7 +511,7 @@ foreach ($state as $k => $v) {
                             <?php endif; ?>
                         </td>
                         <td>
-                            <a href="<?= rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $issue->getId()]) ?>"><?= rex_escape($issue->getTitle()) ?></a>
+                            <?php if (in_array($issue->getId(), $unreadIds, true)): ?><span class="it-new-badge"><?= $package->i18n('issue_tracker_mail_new') ?></span> <?php endif; ?><a href="<?= rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $issue->getId()]) ?>"><?= rex_escape($issue->getTitle()) ?></a>
                             <?php if ($cCount > 0): ?>
                                 <span class="it-muted-text"><i class="rex-icon fa-comment-o" aria-hidden="true"></i> <?= $cCount ?></span>
                             <?php endif; ?>

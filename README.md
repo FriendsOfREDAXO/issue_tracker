@@ -155,6 +155,12 @@ $issue->publish();        // später veröffentlichen; Benachrichtigung: Notific
 
 - **Projekte** sind Ordner in der Seitenleiste – mit Farbe, Fälligkeit, Mitgliedern (Owner, Mitglied, Beobachter) und
   Archiv. Benutzer sehen nur ihre Projekte, Admins alle.
+- **Eigenes Postfach:** Ein Projekt lässt sich unter „Erweitert“ als eigenes Postfach einstellen. Seine Themen stehen dann
+  nur im Projektordner – nicht unter „Alle aktiven“, „Mir zugewiesen“, Status, Tags und den übrigen Zählern. Die Suche,
+  Erwähnungen und Entwürfe finden sie weiter. Gedacht für Eingänge von außen, etwa Rückmeldungen aus einem Formular.
+- **Neu:** Themen und Kommentare anderer seit dem letzten Öffnen sind mit „Neu“ markiert; „Alle aktiven“ und jeder
+  Projektordner zeigen die Zahl als blaues Badge. Beim Öffnen gilt das Thema als gelesen. Eigene Beiträge zählen nicht,
+  und alles vor der Einführung der Funktion gilt als gelesen.
 - **Wissen** sammelt Anleitungen und Antworten, die dauerhaft nützlich sind (Themen mit Status „Info“), nach Kategorie.
 - **Nachrichten**: private Unterhaltungen zwischen Benutzern – Posteingang, Gesendet, Antworten, Weiterleiten,
   ungelesen markieren. Admins schicken **Rundschreiben** in den Posteingang, per E-Mail oder beides.

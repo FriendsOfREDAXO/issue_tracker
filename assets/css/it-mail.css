@@ -702,3 +702,8 @@ body.rex-theme-dark .it-toast-close:hover, body.rex-theme-dark .it-toast-close:f
 .it-sheet .it-rp-note--draft { margin: 12px 14px 0; }
 .it-draft-publish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .it-chip.it-chip--draft { background: var(--it-warn-bg); color: var(--it-warn); border-color: transparent; }
+
+/* „Neu“: Themen oder Kommentare seit dem letzten Öffnen (Postfach-Zähler und Listenzeile) */
+.it-mbx-new { flex: 0 0 auto; margin-left: 4px; padding: 1px 7px; border-radius: 9px; background: var(--it-unread); color: #fff; font-size: calc(11px * var(--it-scale, 1)); font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.it-mbx-item.is-active .it-mbx-new { background: #fff; color: var(--it-unread); }
+.it-new-badge { flex: 0 0 auto; display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: var(--it-unread); color: #fff; font-size: calc(11px * var(--it-scale, 1)); font-weight: 700; line-height: 1.6; text-transform: uppercase; letter-spacing: .03em; vertical-align: 1px; }

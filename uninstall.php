@@ -13,6 +13,7 @@
 
 // Hinweise nach dem Login
 rex_sql_table::get(rex::getTable('issue_tracker_announcement_reads'))->drop();
+rex_sql_table::get(rex::getTable('issue_tracker_issue_reads'))->drop();
 rex_sql_table::get(rex::getTable('issue_tracker_announcements'))->drop();
 
 // Review im Frontend

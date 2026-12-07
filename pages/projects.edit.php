@@ -84,6 +84,7 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
     $project->setDescription(rex_post('description', 'string', ''));
     $project->setStatus(rex_post('status', 'string', 'active'));
     $project->setIsPrivate(rex_post('is_private', 'int', 0) === 1);
+    $project->setOwnInbox(rex_post('own_inbox', 'int', 0) === 1);
     $project->setColor(rex_post('color', 'string', '#007bff'));
     
     // Due Date verarbeiten
