@@ -56,7 +56,7 @@ class NotificationService
 
                 self::sendMail(
                     $user->getValue('email'),
-                    'Neues Issue: ' . $issue->getTitle(),
+                    self::subject($user, 'issue_tracker_email_new_issue_subject', $issue->getTitle()),
                     self::getNewIssueTemplate($issue, $creator, $user),
                 );
             }
@@ -82,7 +82,7 @@ class NotificationService
         $creator = $issue->getCreator();
         self::sendMail(
             $assignedUser->getValue('email'),
-            'Neues Issue: ' . $issue->getTitle(),
+            self::subject($assignedUser, 'issue_tracker_email_new_issue_subject', $issue->getTitle()),
             self::getNewIssueTemplate($issue, $creator, $assignedUser),
         );
     }
@@ -108,7 +108,7 @@ class NotificationService
         foreach ($users as $user) {
             self::sendMail(
                 $user->getValue('email'),
-                'Neuer Kommentar zu Issue #' . $issue->getId() . ': ' . $issue->getTitle(),
+                self::subject($user, 'issue_tracker_email_new_comment_subject', $issue->getId(), $issue->getTitle()),
                 self::getNewCommentTemplate($comment, $issue, $creator, $user),
             );
         }
@@ -139,7 +139,7 @@ class NotificationService
         foreach ($users as $user) {
             self::sendMail(
                 $user->getValue('email'),
-                'Status geändert: Issue #' . $issue->getId() . ': ' . $issue->getTitle(),
+                self::subject($user, 'issue_tracker_email_status_change_subject', $issue->getId(), $issue->getTitle()),
                 self::getStatusChangeTemplate($issue, $oldStatus, $newStatus, $user),
             );
         }
@@ -169,7 +169,7 @@ class NotificationService
         if ($sql->getRows() > 0) {
             self::sendMail(
                 $assignedUser->getValue('email'),
-                'Issue zugewiesen: #' . $issue->getId() . ': ' . $issue->getTitle(),
+                self::subject($assignedUser, 'issue_tracker_email_assignment_subject', $issue->getId(), $issue->getTitle()),
                 self::getAssignmentTemplate($issue, $assignedUser),
             );
         }
@@ -208,10 +208,11 @@ class NotificationService
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . $token;
 
         foreach ($userMap as $user) {
-            $body = MailSite::plain(sprintf(
-                "Hallo %s,\n\n%s hat Issue #%d \"%s\" kommentiert und gleichzeitig geschlossen.\n\nKommentar:\n%s\n\nStatus: %s → %s\n\n%sZum Issue:\n%s",
+            $body = MailSite::plain(self::text(
+                $user,
+                'closed',
                 $user->getName(),
-                $creator ? $creator->getName() : 'Unbekannt',
+                $creator ? $creator->getName() : self::text($user, 'unknown'),
                 $issue->getId(),
                 $issue->getTitle(),
                 $comment->getComment(),
@@ -223,7 +224,7 @@ class NotificationService
 
             self::sendMail(
                 $user->getValue('email'),
-                'Geschlossen via Kommentar: Issue #' . $issue->getId() . ': ' . $issue->getTitle(),
+                self::subject($user, 'issue_tracker_email_closed_comment_subject', $issue->getId(), $issue->getTitle()),
                 $body,
             );
         }
@@ -258,10 +259,11 @@ class NotificationService
         $token = self::createEmailToken($issue->getId());
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . $token;
 
-        $context = $commentId !== null ? 'einem Kommentar' : 'der Beschreibung';
+        $context = self::text($mentionedUser, $commentId !== null ? 'mention_comment' : 'mention_description');
 
-        $body = MailSite::plain(sprintf(
-            "Hallo %s,\n\n%s hat Sie in %s zu Issue #%d \"%s\" erwähnt.\n\n%sZum Issue:\n%s",
+        $body = MailSite::plain(self::text(
+            $mentionedUser,
+            'mention',
             $mentionedUser->getName(),
             $mentioner->getName(),
             $context,
@@ -273,7 +275,7 @@ class NotificationService
 
         self::sendMail(
             $mentionedUser->getValue('email'),
-            $mentioner->getName() . ' hat Sie in Issue #' . $issue->getId() . ' erwähnt',
+            self::subject($mentionedUser, 'issue_tracker_email_mention_subject', $mentioner->getName(), $issue->getId()),
             $body,
         );
     }
@@ -294,9 +296,10 @@ class NotificationService
         // Benachrichtige Ersteller des Duplikats
         $duplicateCreator = $duplicate->getCreator();
         if ($duplicateCreator && $duplicateCreator->getValue('email')) {
-            $subject = 'Issue #' . $duplicate->getId() . ' als Duplikat markiert';
-            $message = MailSite::plain(sprintf(
-                "Hallo %s,\n\nIhr Issue #%d \"%s\" wurde als Duplikat von #%d \"%s\" markiert und automatisch geschlossen.\n\nWeitere Informationen finden Sie im Original-Issue:\n%s",
+            $subject = self::subject($duplicateCreator, 'issue_tracker_email_duplicate_marked_subject', $duplicate->getId());
+            $message = MailSite::plain(self::text(
+                $duplicateCreator,
+                'duplicate_marked',
                 $duplicateCreator->getName(),
                 $duplicate->getId(),
                 $duplicate->getTitle(),
@@ -311,9 +314,10 @@ class NotificationService
         // Benachrichtige Ersteller des Originals
         $originalCreator = $original->getCreator();
         if ($originalCreator && $originalCreator->getValue('email') && $originalCreator->getId() !== $duplicateCreator?->getId()) {
-            $subject = 'Duplikat zu Issue #' . $original->getId() . ' gefunden';
-            $message = MailSite::plain(sprintf(
-                "Hallo %s,\n\nIssue #%d \"%s\" wurde als Duplikat Ihres Issues #%d \"%s\" markiert.\n\nZum Issue:\n%s",
+            $subject = self::subject($originalCreator, 'issue_tracker_email_duplicate_found_subject', $original->getId());
+            $message = MailSite::plain(self::text(
+                $originalCreator,
+                'duplicate_found',
                 $originalCreator->getName(),
                 $duplicate->getId(),
                 $duplicate->getTitle(),
@@ -648,8 +652,9 @@ class NotificationService
 
             $issueUrl = MailSite::backendUrl('issue_tracker/issues/view', ['issue_id' => $issue->getId()]);
 
-            $body = MailSite::plain(sprintf(
-                "Hallo %s,\n\n%s hat Sie als Beobachter zu Issue #%d \"%s\" hinzugefügt.\n\nSie werden ab jetzt über Kommentare und Statusänderungen zu diesem Issue informiert.\n\nZum Issue:\n%s",
+            $body = MailSite::plain(self::text(
+                $user,
+                'watcher',
                 $user->getName(),
                 $addedByName,
                 $issue->getId(),
@@ -659,7 +664,7 @@ class NotificationService
 
             self::sendMail(
                 $user->getValue('email'),
-                'Beobachter: Issue #' . $issue->getId() . ' – ' . $issue->getTitle(),
+                self::subject($user, 'issue_tracker_email_watcher_subject', $issue->getId(), $issue->getTitle()),
                 $body,
             );
         }
@@ -1003,6 +1008,46 @@ class NotificationService
         }
         return str_starts_with($userLang, 'en') ? 'en' : 'de';
     }
+
+    /**
+     * Betreff in der Sprache des Empfängers (Sprachdatei, Platzhalter {0}, {1} …).
+     */
+    private static function subject(rex_user $user, string $key, string|int ...$args): string
+    {
+        return rex_i18n::msgInLocale($key, 'en' === self::getRecipientLang($user) ? 'en_gb' : 'de_de', ...array_map('strval', $args));
+    }
+
+    /**
+     * Mehrzeiliger Klartext in der Sprache des Empfängers (sprintf-Formate aus MAIL_TEXTS).
+     */
+    private static function text(rex_user $user, string $key, string|int ...$args): string
+    {
+        return sprintf(self::MAIL_TEXTS[self::getRecipientLang($user)][$key], ...$args);
+    }
+
+    /** Klartext-Mails ohne Vorlage: de/en */
+    private const MAIL_TEXTS = [
+        'de' => [
+            'closed' => "Hallo %s,\n\n%s hat Issue #%d \"%s\" kommentiert und gleichzeitig geschlossen.\n\nKommentar:\n%s\n\nStatus: %s → %s\n\n%sZum Issue:\n%s",
+            'mention_comment' => 'einem Kommentar',
+            'mention_description' => 'der Beschreibung',
+            'mention' => "Hallo %s,\n\n%s hat Sie in %s zu Issue #%d \"%s\" erwähnt.\n\n%sZum Issue:\n%s",
+            'watcher' => "Hallo %s,\n\n%s hat Sie als Beobachter zu Issue #%d \"%s\" hinzugefügt.\n\nSie werden ab jetzt über Kommentare und Statusänderungen zu diesem Issue informiert.\n\nZum Issue:\n%s",
+            'duplicate_marked' => "Hallo %s,\n\nIhr Issue #%d \"%s\" wurde als Duplikat von #%d \"%s\" markiert und automatisch geschlossen.\n\nWeitere Informationen finden Sie im Original-Issue:\n%s",
+            'duplicate_found' => "Hallo %s,\n\nIssue #%d \"%s\" wurde als Duplikat Ihres Issues #%d \"%s\" markiert.\n\nZum Issue:\n%s",
+            'unknown' => 'Unbekannt',
+        ],
+        'en' => [
+            'closed' => "Hello %s,\n\n%s commented on issue #%d \"%s\" and closed it.\n\nComment:\n%s\n\nStatus: %s → %s\n\n%sGo to the issue:\n%s",
+            'mention_comment' => 'a comment',
+            'mention_description' => 'the description',
+            'mention' => "Hello %s,\n\n%s mentioned you in %s of issue #%d \"%s\".\n\n%sGo to the issue:\n%s",
+            'watcher' => "Hello %s,\n\n%s added you as a watcher of issue #%d \"%s\".\n\nYou will now be informed about comments and status changes of this issue.\n\nGo to the issue:\n%s",
+            'duplicate_marked' => "Hello %s,\n\nyour issue #%d \"%s\" was marked as a duplicate of #%d \"%s\" and closed automatically.\n\nMore information in the original issue:\n%s",
+            'duplicate_found' => "Hello %s,\n\nissue #%d \"%s\" was marked as a duplicate of your issue #%d \"%s\".\n\nGo to the issue:\n%s",
+            'unknown' => 'Unknown',
+        ],
+    ];
 
     /**
      * HTML-Zeile „Betroffene Seite“ für den Platzhalter {{affected_page}}.
@@ -1444,7 +1489,7 @@ class NotificationService
         $sentByUser = rex_user::get($sentByUserId);
         $sentByName = $sentByUser ? $sentByUser->getValue('name') : 'Unbekannt';
 
-        $subject = sprintf('Erinnerung: Issue #%d - %s', $issue->getId(), $issue->getTitle());
+        $subject = self::subject($assignedUser, 'issue_tracker_reminder_subject', $issue->getId(), $issue->getTitle());
 
         $token = self::createEmailToken($issue->getId());
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . $token;

@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## Unveröffentlicht
+
+- E-Mail-Benachrichtigungen: Betreff und Klartext-Mails (Schließen per Kommentar, Erwähnung, Beobachter, Duplikat, Erinnerung) in der Sprache des Empfängers statt fest auf Deutsch
+
 ## [3.8.2] – 2026-12-06
 
 ### Behoben
