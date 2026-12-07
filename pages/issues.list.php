@@ -491,6 +491,10 @@ if (!PermissionService::isAdmin()) {
 if ($filterDraft !== 1) {
     $where[] = Issue::draftCondition('i');
 }
+// Projekte mit eigenem Postfach: ihre Themen nur im Projektordner (Suche, Erwähnungen und Entwürfe finden sie weiter)
+if ($filterProject === 0 && $filterMentioned !== 1 && $filterDraft !== 1 && $searchTerm === '') {
+    $where[] = \FriendsOfREDAXO\IssueTracker\Project::ownInboxCondition('i');
+}
 
 $whereClause = !empty($where) ? ' WHERE ' . implode(' AND ', $where) : '';
 
@@ -547,6 +551,9 @@ foreach ($mentionSql as $row) {
     $unreadMentionIds[] = (int) $row->getValue('issue_id');
 }
 
+// Neue Themen und Kommentare seit dem letzten Öffnen (Kennzeichnung „Neu“)
+$unreadIds = Issue::unreadIds(array_map(static fn ($issue) => $issue->getId(), $issues), $currentUserId);
+
 // Postfach-Seitenleiste
 $sidebar = new rex_fragment();
 $sidebar->setVar('filterState', $filterState, false);
@@ -566,6 +573,7 @@ $list->setVar('sortColumn', $sortColumn);
 $list->setVar('sortOrder', $sortOrder);
 $list->setVar('watchedIds', $watchedIds);
 $list->setVar('unreadMentionIds', $unreadMentionIds);
+$list->setVar('unreadIds', $unreadIds);
 $list->setVar('selectedIssueId', $selectedIssueId);
 $list->setVar('viewMode', $viewMode);
 $list->setVar('mode', $mode);

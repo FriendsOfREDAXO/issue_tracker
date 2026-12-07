@@ -640,7 +640,8 @@ if ((rex_post('change_priority', 'int', 0) === 1 || rex_post('change_assignee', 
     }
 }
 
-// Erwähnungen des aktuellen Benutzers in diesem Thema gelten beim Öffnen als gelesen (wie in Mail)
+// Thema gilt beim Öffnen als gelesen (Kennzeichnung „Neu“), ebenso die Erwähnungen des Benutzers darin (wie in Mail)
+Issue::markRead($issue->getId(), PermissionService::getUserId());
 rex_sql::factory()->setQuery(
     'UPDATE ' . rex::getTable('issue_tracker_mentions') . ' SET read_at = ? WHERE issue_id = ? AND mentioned_user_id = ? AND read_at IS NULL',
     [date('Y-m-d H:i:s'), $issue->getId(), PermissionService::getUserId()]

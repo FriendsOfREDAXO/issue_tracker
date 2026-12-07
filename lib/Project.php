@@ -20,6 +20,7 @@ class Project
     private string $description = '';
     private string $status = 'active';
     private bool $isPrivate = false;
+    private bool $ownInbox = false;
     private ?DateTime $dueDate = null;
     private string $color = '#007bff';
     private int $createdBy = 0;
@@ -112,6 +113,7 @@ class Project
         $project->description = (string) ($sql->getValue('description') ?? '');
         $project->status = (string) $sql->getValue('status');
         $project->isPrivate = (bool) $sql->getValue('is_private');
+        $project->ownInbox = $sql->hasValue('own_inbox') && (bool) $sql->getValue('own_inbox');
         $project->color = (string) ($sql->getValue('color') ?? '#007bff');
         $project->createdBy = (int) $sql->getValue('created_by');
         $project->createdAt = new DateTime((string) $sql->getValue('created_at'));
@@ -136,6 +138,7 @@ class Project
         $sql->setValue('description', $this->description);
         $sql->setValue('status', $this->status);
         $sql->setValue('is_private', $this->isPrivate ? 1 : 0);
+        $sql->setValue('own_inbox', $this->ownInbox ? 1 : 0);
         $sql->setValue('due_date', $this->dueDate ? $this->dueDate->format('Y-m-d H:i:s') : null);
         $sql->setValue('color', $this->color);
         $sql->setValue('updated_at', date('Y-m-d H:i:s'));
@@ -444,6 +447,29 @@ class Project
     public function setIsPrivate(bool $isPrivate): void
     {
         $this->isPrivate = $isPrivate;
+    }
+
+    /** Eigenes Postfach: Themen erscheinen nur im Projektordner, nicht in „Alle aktiven“ und den übrigen Postfächern */
+    public function getOwnInbox(): bool
+    {
+        return $this->ownInbox;
+    }
+
+    public function setOwnInbox(bool $ownInbox): void
+    {
+        $this->ownInbox = $ownInbox;
+    }
+
+    /** SQL-Bedingung: Themen aus Projekten mit eigenem Postfach ausblenden (für Listen und Zähler außerhalb des Projekts) */
+    public static function ownInboxCondition(string $alias = 'i'): string
+    {
+        static $ids = null;
+        if (null === $ids) {
+            $ids = array_map(static fn (array $r): int => (int) $r['id'], rex_sql::factory()->getArray('SELECT id FROM ' . rex::getTable('issue_tracker_projects') . ' WHERE own_inbox = 1'));
+        }
+        $col = '' === $alias ? '' : $alias . '.';
+
+        return [] === $ids ? '1 = 1' : '(' . $col . 'project_id IS NULL OR ' . $col . 'project_id NOT IN (' . implode(',', $ids) . '))';
     }
 
     public function getDueDate(): ?DateTime

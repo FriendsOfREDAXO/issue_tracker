@@ -1184,3 +1184,9 @@ issue_tracker_mail_drafts = Entwürfe
 issue_tracker_mail_drafts_title = Noch nicht veröffentlichte Themen
 issue_tracker_mail_empty_drafts = Keine Entwürfe.
 issue_tracker_announcement_draft = Der Hinweis erscheint erst, wenn das Thema veröffentlicht ist.
+
+issue_tracker_mail_new = Neu
+issue_tracker_mail_new_count = {0} neu
+issue_tracker_mail_new_title = {0} neue Themen oder Kommentare seit dem letzten Öffnen
+issue_tracker_ui_f_project_own_inbox = Eigenes Postfach
+issue_tracker_ui_f_project_own_inbox_help = Die Themen erscheinen nur in diesem Projektordner – nicht unter „Alle aktiven“ und in den übrigen Postfächern. Die Suche findet sie weiter.
