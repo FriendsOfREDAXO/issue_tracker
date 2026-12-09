@@ -1,5 +1,5 @@
 package: issue_tracker
-version: '3.9.0'
+version: '3.10.0'
 author: Thomas Skerbis
 supportpage: https://github.com/FriendsOfREDAXO/issue_tracker
 
@@ -84,7 +84,7 @@ page:
         reviews:
             title: 'translate:issue_tracker_reviews'
             icon: rex-icon fa-comments-o
-            perm: issue_tracker[issue_manager]
+            perm: issue_tracker[]
         settings:
             title: 'translate:issue_tracker_settings'
             icon: rex-icon fa-wrench

@@ -61,6 +61,24 @@ class PermissionService
     }
 
     /**
+     * Darf der aktuelle Benutzer Review-Runden anlegen und eigene verwalten?
+     * (Admins, Issue-Manager und Benutzer mit dem Recht issue_tracker[reviews])
+     */
+    public static function canUseReviews(): bool
+    {
+        $user = self::getUser();
+        return $user !== null && ($user->isAdmin() || $user->hasPerm('issue_tracker[issue_manager]') || $user->hasPerm('issue_tracker[reviews]'));
+    }
+
+    /**
+     * Darf der aktuelle Benutzer alle Review-Runden verwalten (nicht nur die selbst angelegten)?
+     */
+    public static function canManageAllReviews(): bool
+    {
+        return self::isAdminOrManager();
+    }
+
+    /**
      * Prüft ob der aktuelle Benutzer Admin oder Issue-Manager ist
      */
     public static function isAdminOrManager(): bool

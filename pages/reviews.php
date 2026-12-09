@@ -6,6 +6,7 @@
  * @package issue_tracker
  */
 
+use FriendsOfREDAXO\IssueTracker\PermissionService;
 use FriendsOfREDAXO\IssueTracker\Project;
 use FriendsOfREDAXO\IssueTracker\Review\Links;
 use FriendsOfREDAXO\IssueTracker\Review\Mailer;
@@ -15,10 +16,14 @@ use FriendsOfREDAXO\IssueTracker\UiHelper;
 
 $package = rex_addon::get('issue_tracker');
 $user = rex::requireUser();
-if (!$user->isAdmin() && !$user->hasPerm('issue_tracker[issue_manager]')) {
+if (!PermissionService::canUseReviews()) {
     echo rex_view::error($package->i18n('issue_tracker_no_permission'));
     return;
 }
+// Mit dem Recht issue_tracker[reviews] (ohne Issue-Manager): nur selbst angelegte Runden
+$manageAll = PermissionService::canManageAllReviews();
+$mayManage = static fn (?Round $round): bool => null !== $round && ($manageAll || 0 === $round->id || $round->createdBy === (int) $user->getId());
+$roundOf = static fn (int $id): ?Round => ($r = Round::get($id)) !== null && $mayManage($r) ? $r : null;
 
 $func = rex_request('func', 'string', '');
 $roundId = rex_request('round_id', 'int', 0);
@@ -32,7 +37,7 @@ if ('post' === rex_request_method() && UiHelper::csrfCheck()) {
     $action = rex_post('action', 'string', '');
 
     if ('save_round' === $action) {
-        $round = $roundId > 0 ? Round::get($roundId) : new Round();
+        $round = $roundId > 0 ? $roundOf($roundId) : new Round();
         if (null !== $round) {
             $round->title = trim(rex_post('title', 'string', '')) ?: $package->i18n('issue_tracker_review_round_untitled');
             $round->description = trim(rex_post('description', 'string', ''));
@@ -59,7 +64,7 @@ if ('post' === rex_request_method() && UiHelper::csrfCheck()) {
         }
     }
 
-    $round = Round::get($roundId);
+    $round = $roundOf($roundId);
     if (null !== $round) {
         if ('add_user' === $action) {
             $uid = rex_post('user_id', 'int', 0);
@@ -140,7 +145,7 @@ $fmt = static fn (?string $date): string => null !== $date ? date('d.m.Y H:i', (
 // Runde bearbeiten / anlegen
 // ---------------------------------------------------------------------------------------------
 if ('edit' === $func) {
-    $round = $roundId > 0 ? Round::get($roundId) : new Round();
+    $round = $roundId > 0 ? $roundOf($roundId) : new Round();
     if (null === $round) {
         echo rex_view::error($package->i18n('issue_tracker_review_round_not_found'));
         return;
@@ -186,7 +191,7 @@ if ('edit' === $func) {
 // Eine Runde: Teilnehmer und Einladungen
 // ---------------------------------------------------------------------------------------------
 if ('round' === $func) {
-    $round = Round::get($roundId);
+    $round = $roundOf($roundId);
     if (null === $round) {
         echo rex_view::error($package->i18n('issue_tracker_review_round_not_found'));
         return;
@@ -260,7 +265,7 @@ if ('round' === $func) {
 // Übersicht
 // ---------------------------------------------------------------------------------------------
 $rows = '';
-foreach (Round::all() as $round) {
+foreach (array_filter(Round::all(), $mayManage) as $round) {
     $counts = $round->counts();
     $people = Participant::byRound($round->id);
     $guests = count(array_filter($people, static fn (Participant $p): bool => $p->isGuest() && $p->isActive()));

@@ -58,7 +58,7 @@ erscheinen direkt im Gesprächsverlauf, Gäste werden per E-Mail informiert.
 
 ### Review-Runden und Gäste
 
-Unter **Issue Tracker → Reviews** (Recht `issue_manager`) legt man Runden an: Titel, Hinweise für die Teilnehmenden,
+Unter **Issue Tracker → Reviews** (Recht `issue_manager` oder `reviews`) legt man Runden an: Titel, Hinweise für die Teilnehmenden,
 Projekt, Zuständigkeit, Kategorie (Standard „Review“), Seiten (leer = ganze Website), Startseite und Ablaufdatum.
 
 - **Backend-Benutzer** nehmen über ihre Anmeldung teil. Admins und Issue-Manager sehen alle aktiven Runden.
@@ -210,7 +210,8 @@ Bei der Installation werden die Media-Manager-Typen `issue_tracker_attachment` (
 |---|---|
 | `issue_tracker[]` | Zugriff auf den Issue Tracker |
 | `issue_tracker[issuer]` | Themen anlegen und kommentieren |
-| `issue_tracker[issue_manager]` | alle Themen bearbeiten und löschen, Wissen pflegen, Projekte und Review-Runden anlegen, Hinweis nach dem Login |
+| `issue_tracker[issue_manager]` | alle Themen bearbeiten und löschen, Wissen pflegen, Projekte anlegen, alle Review-Runden verwalten, Hinweis nach dem Login |
+| `issue_tracker[reviews]` | Review-Runden anlegen und die eigenen verwalten (Teilnehmende und Gäste einladen, Zugänge sperren) – ohne die übrigen Manager-Rechte |
 | `admin` | Vollzugriff inkl. Einstellungen, private Themen, Rundschreiben |
 
 ### Einstellungen
