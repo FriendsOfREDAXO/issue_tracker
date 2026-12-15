@@ -2,7 +2,7 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
-## Unveröffentlicht
+## [3.9.0] – 2026-12-15
 
 ### Neu
 - **Projekt als eigenes Postfach:** Schalter „Eigenes Postfach“ unter „Erweitert“ im Projektformular. Die Themen des Projekts erscheinen nur in seinem Ordner, nicht mehr unter „Alle aktiven“ und den übrigen Postfächern und Zählern (Suche, Erwähnungen und Entwürfe finden sie weiter).
