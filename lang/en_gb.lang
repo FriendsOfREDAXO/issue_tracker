@@ -241,6 +241,7 @@ issue_tracker_broadcast_email_only = email only
 issue_tracker[] = Issue Tracker
 issue_tracker[issuer] = Issue Tracker - Issuer
 issue_tracker[issue_manager] = Issue Tracker - Issue Manager
+issue_tracker[reviews] = Issue Tracker - Reviews (can start review rounds and manage their own)
 issue_tracker_no_permission = You do not have permission for this action
 issue_tracker_perm_issuer = Issue Tracker - Issuer (can create and comment on issues)
 issue_tracker_perm_issue_manager = Issue Tracker - Issue Manager (can edit all issues)

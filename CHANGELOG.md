@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.10.0] – 2026-12-15
+
+### Neu
+- **Recht `issue_tracker[reviews]`:** Benutzer (z. B. eine Redakteursrolle) können Review-Runden anlegen und ihre eigenen verwalten – Teilnehmende und Gäste einladen, Links verschicken, Zugänge sperren –, ohne Issue-Manager zu sein. Runden anderer sehen sie nicht. Issue-Manager und Admins verwalten wie bisher alle Runden.
+
 ## [3.9.0] – 2026-12-15
 
 ### Neu

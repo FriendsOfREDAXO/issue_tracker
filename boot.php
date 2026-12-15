@@ -30,6 +30,7 @@ if (rex::isBackend() && rex::getUser()) {
     rex_perm::register('issue_tracker[]', null, rex_perm::OPTIONS);
     rex_perm::register('issue_tracker[issuer]', null, rex_perm::OPTIONS);
     rex_perm::register('issue_tracker[issue_manager]', null, rex_perm::OPTIONS);
+    rex_perm::register('issue_tracker[reviews]', null, rex_perm::OPTIONS);
 }
 
 // Assets nur auf den Seiten des Issue Trackers einbinden
@@ -78,6 +79,10 @@ if (rex::isBackend() && rex::getUser() && \FriendsOfREDAXO\IssueTracker\AppShell
         if (isset($pages['issue_tracker']) && $pages['issue_tracker'] instanceof rex_be_page) {
             // Klick im Hauptmenü öffnet die Ebene (it-launcher.js); ohne JavaScript führt der Link zur Seite
             $pages['issue_tracker']->setLinkAttr('data-it-app-open', '1');
+            // Review-Runden: Admins, Issue-Manager und Benutzer mit dem Recht issue_tracker[reviews]
+            if (!\FriendsOfREDAXO\IssueTracker\PermissionService::canUseReviews()) {
+                $pages['issue_tracker']->getSubpage('reviews')?->setRequiredPermissions(['issue_tracker[issue_manager]']);
+            }
         }
         return $pages;
     });
