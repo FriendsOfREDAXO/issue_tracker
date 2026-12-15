@@ -296,7 +296,11 @@ if (rex_post('remove_tag', 'int', 0) > 0 && PermissionService::canEdit($issue)) 
 if (rex_post('add_comment', 'int', 0) === 1) {
     $commentText = rex_post('comment', 'string', '');
     $parentCommentId = rex_post('parent_comment_id', 'int', 0);
-    $closeAndComment = rex_post('close_and_comment', 'int', 0) === 1;
+    // Status zusammen mit der Antwort ändern (früher nur „Antworten und erledigen“ per close_and_comment)
+    $commentStatus = rex_post('comment_status', 'string', '');
+    if ('' === $commentStatus && rex_post('close_and_comment', 'int', 0) === 1) {
+        $commentStatus = 'closed';
+    }
     
     if ($commentText !== '') {
         $comment = new Comment();
@@ -442,10 +446,14 @@ if (rex_post('add_comment', 'int', 0) === 1) {
                 }
             }
 
-            // Schließen via Kommentar (GitHub-Stil)
-            if ($closeAndComment && PermissionService::canEdit($issue) && !in_array($issue->getStatus(), ['closed', 'rejected'], true)) {
+            // Status mit der Antwort ändern (nur gültige Status, nur mit Bearbeitungsrecht)
+            $statusSql = rex_sql::factory()->getArray('SELECT setting_value FROM ' . rex::getTable('issue_tracker_settings') . ' WHERE setting_key = "statuses"');
+            $validStatuses = array_keys((array) json_decode((string) ($statusSql[0]['setting_value'] ?? '[]'), true));
+            $statusChanged = false;
+
+            if ('' !== $commentStatus && in_array($commentStatus, $validStatuses, true) && $commentStatus !== $issue->getStatus() && PermissionService::canEdit($issue)) {
                 $oldStatus = $issue->getStatus();
-                $issue->setStatus('closed');
+                $issue->setStatus($commentStatus);
                 $issue->save();
                 HistoryService::add(
                     $issue->getId(),
@@ -453,16 +461,24 @@ if (rex_post('add_comment', 'int', 0) === 1) {
                     'updated',
                     'status',
                     $oldStatus,
-                    'closed'
+                    $commentStatus
                 );
+                $statusChanged = true;
                 // Kombinierte Benachrichtigung (1 E-Mail statt 2)
-                NotificationService::notifyCommentWithClose($comment, $issue, $oldStatus);
+                NotificationService::notifyCommentWithStatus($comment, $issue, $oldStatus);
             } else {
                 // Normale Kommentar-Benachrichtigung
                 NotificationService::notifyNewComment($comment, $issue);
             }
             
-            \FriendsOfREDAXO\IssueTracker\UiHelper::flash(rex_i18n::rawMsg('closed' === $issue->getStatus() && $closeAndComment ? 'issue_tracker_flash_reply_closed' : 'issue_tracker_flash_reply'));
+            if (!$statusChanged) {
+                $flash = rex_i18n::rawMsg('issue_tracker_flash_reply');
+            } elseif ('closed' === $issue->getStatus()) {
+                $flash = rex_i18n::rawMsg('issue_tracker_flash_reply_closed');
+            } else {
+                $flash = rex_i18n::rawMsg('issue_tracker_flash_reply_status', rex_i18n::msg('issue_tracker_status_' . $issue->getStatus()));
+            }
+            \FriendsOfREDAXO\IssueTracker\UiHelper::flash($flash);
             if (!empty($skippedFiles)) {
                 \FriendsOfREDAXO\IssueTracker\UiHelper::flashWarning(rex_i18n::rawMsg('issue_tracker_flash_files_skipped', implode(', ', $skippedFiles)));
             }
@@ -688,7 +704,7 @@ $watcherUsers = [];
 foreach ($watcherIds as $wid) {
     $wUser = rex_user::get($wid);
     if ($wUser) {
-        $watcherUsers[] = ['id' => $wUser->getId(), 'name' => $wUser->getName()];
+        $watcherUsers[] = ['id' => $wUser->getId(), 'name' => \FriendsOfREDAXO\IssueTracker\UiHelper::userName($wUser)];
     }
 }
 
@@ -706,9 +722,9 @@ foreach ($allUsersSql as $row) {
     $uid = (int) $row->getValue('id');
     $u = rex_user::get($uid);
     if ($u && ($u->isAdmin() || $u->hasPerm('issue_tracker[]') || $u->hasPerm('issue_tracker[issuer]') || $u->hasPerm('issue_tracker[issue_manager]'))) {
-        $allIssueTrackerUsers[$uid] = ['name' => $u->getName(), 'login' => $u->getLogin()];
+        $allIssueTrackerUsers[$uid] = ['name' => \FriendsOfREDAXO\IssueTracker\UiHelper::userName($u), 'login' => $u->getLogin()];
         if ($canManageWatchers && !in_array($uid, $watcherIds, true)) {
-            $availableWatcherUsers[$uid] = $u->getName() . ' (' . $u->getLogin() . ')';
+            $availableWatcherUsers[$uid] = \FriendsOfREDAXO\IssueTracker\UiHelper::userName($u) . ' (' . $u->getLogin() . ')';
         }
     }
 }

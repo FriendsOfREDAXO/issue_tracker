@@ -239,4 +239,17 @@ if (!in_array('Review', $itCategoryList, true)) {
         ->setValue('setting_value', json_encode($itCategoryList))
         ->insertOrUpdate();
 }
+// Status-Mail: Zeile „Geändert von“ ({{changed_by}}) in gespeicherte Vorlagen einfügen (nur wenn noch nicht vorhanden)
+foreach (['de' => 'Geändert von', 'en' => 'Changed by'] as $itLang => $itLabel) {
+    $itTpl = rex_sql::factory()->getArray('SELECT setting_value FROM ' . rex::getTable('issue_tracker_settings') . ' WHERE setting_key = ?', ['email_template_status_change_' . $itLang]);
+    $itValue = (string) ($itTpl[0]['setting_value'] ?? '');
+    if ('' === $itValue || str_contains($itValue, '{{changed_by}}') || !str_contains($itValue, '{{new_status}}</span>')) {
+        continue;
+    }
+    $itValue = preg_replace('@\{\{new_status\}\}</span>@', '{{new_status}}</span><br>' . "\n" . '                    <strong>' . $itLabel . ':</strong> {{changed_by}}', $itValue, 1);
+    rex_sql::factory()->setTable(rex::getTable('issue_tracker_settings'))
+        ->setWhere(['setting_key' => 'email_template_status_change_' . $itLang])
+        ->setValue('setting_value', $itValue)
+        ->update();
+}
 rex_delete_cache();

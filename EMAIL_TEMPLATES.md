@@ -59,6 +59,7 @@ Folgende Platzhalter stehen in den Templates zur Verfügung:
 - `{{comment_text}}` - Text des Kommentars
 - `{{old_status}}` - Alter Status (bei Status-Änderungen)
 - `{{new_status}}` - Neuer Status (bei Status-Änderungen)
+- `{{changed_by}}` - Wer den Status geändert hat (bei Status-Änderungen)
 - `{{issue_url}}` - Einmaliger Deep-Link zum Issue (30 Tage gültig)
 - `{{sent_by_name}}` - Wer die Erinnerung ausgelöst hat (nur Erinnerung)
 - `{{issue_status}}` - Status (nur Erinnerung)

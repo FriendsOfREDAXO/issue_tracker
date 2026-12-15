@@ -592,7 +592,7 @@ $mentionUsersSql->setQuery('SELECT id FROM ' . rex::getTable('user') . ' WHERE s
 foreach ($mentionUsersSql as $row) {
     $u = rex_user::get((int) $row->getValue('id'));
     if ($u && ($u->isAdmin() || $u->hasPerm('issue_tracker[]') || $u->hasPerm('issue_tracker[issuer]') || $u->hasPerm('issue_tracker[issue_manager]'))) {
-        $mentionUsers[] = ['name' => $u->getName(), 'login' => $u->getLogin()];
+        $mentionUsers[] = ['name' => \FriendsOfREDAXO\IssueTracker\UiHelper::userName($u), 'login' => $u->getLogin()];
     }
 }
 

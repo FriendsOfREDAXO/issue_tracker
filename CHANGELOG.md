@@ -7,10 +7,21 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 ### Neu
 - **Projekt als eigenes Postfach:** Schalter „Eigenes Postfach“ unter „Erweitert“ im Projektformular. Die Themen des Projekts erscheinen nur in seinem Ordner, nicht mehr unter „Alle aktiven“ und den übrigen Postfächern und Zählern (Suche, Erwähnungen und Entwürfe finden sie weiter).
 - **„Neu“-Kennzeichnung:** Themen und Kommentare anderer Benutzer seit dem letzten Öffnen sind in der Liste (Postfach und Tabelle) mit „Neu“ markiert; „Alle aktiven“ und die Projektordner zeigen die Anzahl als Badge. Beim Öffnen gilt ein Thema als gelesen (Tabelle `issue_tracker_issue_reads`). Ältere Beiträge vor dem Update gelten als gelesen.
+- **Antworten und Status ändern:** Statt „Antworten und erledigen“ gibt es am Antwortformular eine Statusauswahl („unverändert“ oder jeder andere Status, auch bei bereits erledigten Themen). Antwort und Statuswechsel gehen in einer gemeinsamen E-Mail raus.
+- Status-Mail: neuer Platzhalter `{{changed_by}}` – wer den Status geändert hat. Gespeicherte Vorlagen bekommen die Zeile „Geändert von“ beim Update automatisch.
+- API: `NotificationService::notifyCommentWithStatus()` (`notifyCommentWithClose()` bleibt erhalten)
 - API: `Issue::unreadCondition()`, `Issue::unreadIds()`, `Issue::markRead()`, `Project::ownInboxCondition()`, `Project::setOwnInbox()` / `getOwnInbox()`.
 
 ### Geändert
 - E-Mail-Benachrichtigungen: Betreff und Klartext-Mails (Schließen per Kommentar, Erwähnung, Beobachter, Duplikat, Erinnerung) in der Sprache des Empfängers statt fest auf Deutsch
+- Status-Mails zeigen den Status übersetzt in der Sprache des Empfängers („Erledigt“ statt „closed“)
+- Aktivitätsverlauf: Änderungen an der Beschreibung erscheinen als „Beschreibung geändert“, Vorher/Nachher lässt sich aufklappen (vorher stand der ganze Text zweimal da). Status und Priorität werden übersetzt angezeigt.
+
+### Behoben
+- **Wer hat geändert?** Benutzer ohne ausgefüllten Namen erschienen im Verlauf, in E-Mails, Listen, PDF und Export ohne Namen. Jetzt wird ersatzweise der Login angezeigt.
+- Aktivitätsverlauf: Statuswechsel über die Schnellauswahl und „Antworten und erledigen“ erschienen nur als „updated“ bzw. „commented“
+- Aktivitätsverlauf: doppelt kodierte Zeichen („&amp;amp;“)
+- Menüs in der Seitenleiste (z. B. Zahnrad) wurden bei schmaleren Fenstern bzw. größerer Schrift am Rand der Leiste abgeschnitten
 
 ## [3.8.2] – 2026-12-06
 

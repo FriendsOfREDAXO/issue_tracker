@@ -338,7 +338,8 @@ class EmailTemplateService
                 <div class="info-box">
                     <strong>Issue:</strong> {{issue_title}}<br>
                     <strong>Alter Status:</strong> <span class="badge badge-secondary">{{old_status}}</span><br>
-                    <strong>Neuer Status:</strong> <span class="badge badge-success">{{new_status}}</span>
+                    <strong>Neuer Status:</strong> <span class="badge badge-success">{{new_status}}</span><br>
+                    <strong>Geändert von:</strong> {{changed_by}}
                     {{affected_page}}
                 </div>
 
@@ -358,7 +359,8 @@ class EmailTemplateService
                 <div class="info-box">
                     <strong>Issue:</strong> {{issue_title}}<br>
                     <strong>Old status:</strong> <span class="badge badge-secondary">{{old_status}}</span><br>
-                    <strong>New status:</strong> <span class="badge badge-success">{{new_status}}</span>
+                    <strong>New status:</strong> <span class="badge badge-success">{{new_status}}</span><br>
+                    <strong>Changed by:</strong> {{changed_by}}
                     {{affected_page}}
                 </div>
 

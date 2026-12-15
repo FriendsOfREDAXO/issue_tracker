@@ -140,7 +140,7 @@ class NotificationService
             self::sendMail(
                 $user->getValue('email'),
                 self::subject($user, 'issue_tracker_email_status_change_subject', $issue->getId(), $issue->getTitle()),
-                self::getStatusChangeTemplate($issue, $oldStatus, $newStatus, $user),
+                self::getStatusChangeTemplate($issue, $oldStatus, $newStatus, $user, $changedBy),
             );
         }
 
@@ -182,6 +182,15 @@ class NotificationService
      */
     public static function notifyCommentWithClose(Comment $comment, Issue $issue, string $oldStatus): void
     {
+        self::notifyCommentWithStatus($comment, $issue, $oldStatus);
+    }
+
+    /**
+     * Eine E-Mail für Antwort + Statuswechsel (statt zwei getrennter Mails).
+     * Beim Schließen lautet der Text „kommentiert und geschlossen“, sonst „kommentiert und den Status geändert“.
+     */
+    public static function notifyCommentWithStatus(Comment $comment, Issue $issue, string $oldStatus): void
+    {
         if ($issue->isDraft()) {
             return; // Entwurf: keine Benachrichtigungen
         }
@@ -208,23 +217,24 @@ class NotificationService
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . $token;
 
         foreach ($userMap as $user) {
+            $closed = 'closed' === $issue->getStatus();
             $body = MailSite::plain(self::text(
                 $user,
-                'closed',
-                $user->getName(),
-                $creator ? $creator->getName() : self::text($user, 'unknown'),
+                $closed ? 'closed' : 'status_comment',
+                UiHelper::userName($user),
+                $creator ? UiHelper::userName($creator) : self::text($user, 'unknown'),
                 $issue->getId(),
                 $issue->getTitle(),
                 $comment->getComment(),
-                $oldStatus,
-                $issue->getStatus(),
+                self::statusLabel($user, $oldStatus, false),
+                self::statusLabel($user, $issue->getStatus(), false),
                 self::buildAffectedPageText($issue, $user),
                 $url,
             ));
 
             self::sendMail(
                 $user->getValue('email'),
-                self::subject($user, 'issue_tracker_email_closed_comment_subject', $issue->getId(), $issue->getTitle()),
+                self::subject($user, $closed ? 'issue_tracker_email_closed_comment_subject' : 'issue_tracker_email_status_comment_subject', $issue->getId(), $issue->getTitle()),
                 $body,
             );
         }
@@ -264,8 +274,8 @@ class NotificationService
         $body = MailSite::plain(self::text(
             $mentionedUser,
             'mention',
-            $mentionedUser->getName(),
-            $mentioner->getName(),
+            UiHelper::userName($mentionedUser),
+            UiHelper::userName($mentioner),
             $context,
             $issue->getId(),
             $issue->getTitle(),
@@ -275,7 +285,7 @@ class NotificationService
 
         self::sendMail(
             $mentionedUser->getValue('email'),
-            self::subject($mentionedUser, 'issue_tracker_email_mention_subject', $mentioner->getName(), $issue->getId()),
+            self::subject($mentionedUser, 'issue_tracker_email_mention_subject', UiHelper::userName($mentioner), $issue->getId()),
             $body,
         );
     }
@@ -300,7 +310,7 @@ class NotificationService
             $message = MailSite::plain(self::text(
                 $duplicateCreator,
                 'duplicate_marked',
-                $duplicateCreator->getName(),
+                UiHelper::userName($duplicateCreator),
                 $duplicate->getId(),
                 $duplicate->getTitle(),
                 $original->getId(),
@@ -318,7 +328,7 @@ class NotificationService
             $message = MailSite::plain(self::text(
                 $originalCreator,
                 'duplicate_found',
-                $originalCreator->getName(),
+                UiHelper::userName($originalCreator),
                 $duplicate->getId(),
                 $duplicate->getTitle(),
                 $original->getId(),
@@ -638,7 +648,7 @@ class NotificationService
         }
 
         $addedByUser = rex_user::get($addedBy);
-        $addedByName = $addedByUser ? $addedByUser->getName() : 'Unbekannt';
+        $addedByName = $addedByUser ? UiHelper::userName($addedByUser) : 'Unbekannt';
 
         foreach ($userIds as $userId) {
             $user = rex_user::get($userId);
@@ -655,7 +665,7 @@ class NotificationService
             $body = MailSite::plain(self::text(
                 $user,
                 'watcher',
-                $user->getName(),
+                UiHelper::userName($user),
                 $addedByName,
                 $issue->getId(),
                 $issue->getTitle(),
@@ -867,7 +877,7 @@ class NotificationService
         $template = self::getTemplate('new_issue', $recipient);
 
         return self::replaceTemplatePlaceholders($template, [
-            'recipient_name' => $recipient->getValue('name'),
+            'recipient_name' => UiHelper::userName($recipient),
             'issue_id' => $issue->getId(),
             'issue_title' => $issue->getTitle(),
             'issue_category' => $issue->getCategory(),
@@ -891,7 +901,7 @@ class NotificationService
         $template = self::getTemplate('new_comment', $recipient);
 
         return self::replaceTemplatePlaceholders($template, [
-            'recipient_name' => $recipient->getValue('name'),
+            'recipient_name' => UiHelper::userName($recipient),
             'issue_id' => $issue->getId(),
             'issue_title' => $issue->getTitle(),
             'creator_name' => $creatorName,
@@ -904,7 +914,7 @@ class NotificationService
     /**
      * Template für Status-Änderungen.
      */
-    private static function getStatusChangeTemplate(Issue $issue, string $oldStatus, string $newStatus, rex_user $recipient): string
+    private static function getStatusChangeTemplate(Issue $issue, string $oldStatus, string $newStatus, rex_user $recipient, ?int $changedBy = null): string
     {
         $token = self::createEmailToken($issue->getId());
         $url = rex::getServer() . 'index.php?rex-api-call=issue_tracker_link&token=' . $token;
@@ -912,14 +922,36 @@ class NotificationService
         $template = self::getTemplate('status_change', $recipient);
 
         return self::replaceTemplatePlaceholders($template, [
-            'recipient_name' => $recipient->getValue('name'),
+            'recipient_name' => UiHelper::userName($recipient),
             'issue_id' => $issue->getId(),
             'issue_title' => $issue->getTitle(),
-            'old_status' => $oldStatus,
-            'new_status' => $newStatus,
+            'old_status' => self::statusLabel($recipient, $oldStatus),
+            'new_status' => self::statusLabel($recipient, $newStatus),
+            'changed_by' => self::userName($recipient, $changedBy),
             'issue_url' => $url,
             'affected_page' => self::buildAffectedPageHtml($issue, $recipient),
         ]);
+    }
+
+    /**
+     * Status-Bezeichnung in der Sprache des Empfängers (z. B. „Erledigt“ statt „closed“).
+     */
+    private static function statusLabel(rex_user $recipient, string $status, bool $html = true): string
+    {
+        $locale = 'en' === self::getRecipientLang($recipient) ? 'en_gb' : 'de_de';
+        $label = rex_i18n::hasMsg('issue_tracker_status_' . $status)
+            ? rex_i18n::rawMsgInLocale('issue_tracker_status_' . $status, $locale)
+            : $status;
+
+        return $html ? rex_escape($label) : $label;
+    }
+
+    /**
+     * Name des Benutzers, der eine Änderung ausgelöst hat (Name, sonst Login; ohne Benutzer: „Unbekannt“), HTML-escaped.
+     */
+    private static function userName(rex_user $recipient, ?int $userId): string
+    {
+        return rex_escape(UiHelper::userName(null !== $userId ? rex_user::get($userId) : null, self::text($recipient, 'unknown')));
     }
 
     /**
@@ -933,7 +965,7 @@ class NotificationService
         $template = self::getTemplate('assignment', $assignedUser);
 
         return self::replaceTemplatePlaceholders($template, [
-            'recipient_name' => $assignedUser->getValue('name'),
+            'recipient_name' => UiHelper::userName($assignedUser),
             'issue_id' => $issue->getId(),
             'issue_title' => $issue->getTitle(),
             'issue_category' => $issue->getCategory(),
@@ -1029,6 +1061,7 @@ class NotificationService
     private const MAIL_TEXTS = [
         'de' => [
             'closed' => "Hallo %s,\n\n%s hat Issue #%d \"%s\" kommentiert und gleichzeitig geschlossen.\n\nKommentar:\n%s\n\nStatus: %s → %s\n\n%sZum Issue:\n%s",
+            'status_comment' => "Hallo %s,\n\n%s hat Issue #%d \"%s\" kommentiert und den Status geändert.\n\nKommentar:\n%s\n\nStatus: %s → %s\n\n%sZum Issue:\n%s",
             'mention_comment' => 'einem Kommentar',
             'mention_description' => 'der Beschreibung',
             'mention' => "Hallo %s,\n\n%s hat Sie in %s zu Issue #%d \"%s\" erwähnt.\n\n%sZum Issue:\n%s",
@@ -1039,6 +1072,7 @@ class NotificationService
         ],
         'en' => [
             'closed' => "Hello %s,\n\n%s commented on issue #%d \"%s\" and closed it.\n\nComment:\n%s\n\nStatus: %s → %s\n\n%sGo to the issue:\n%s",
+            'status_comment' => "Hello %s,\n\n%s commented on issue #%d \"%s\" and changed its status.\n\nComment:\n%s\n\nStatus: %s → %s\n\n%sGo to the issue:\n%s",
             'mention_comment' => 'a comment',
             'mention_description' => 'the description',
             'mention' => "Hello %s,\n\n%s mentioned you in %s of issue #%d \"%s\".\n\n%sGo to the issue:\n%s",
@@ -1280,6 +1314,7 @@ class NotificationService
             <span style="color: #666;">→</span>
             <span style="padding: 8px 16px; background: #e7f3ff; border: 1px solid #0056b3; border-radius: 3px; margin-left: 10px; color: #0056b3; font-weight: bold;">{{new_status}}</span>
         </div>
+        <p style="margin: 0 0 15px 0; color: #666;">Geändert von: <strong>{{changed_by}}</strong></p>
         
         <a href="{{issue_url}}" style="display: inline-block; background: #0056b3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 3px; font-weight: bold;">Issue anzeigen</a>
         <p style="margin: 10px 0 0 0; font-size: 12px; color: #666;">(Dieser Link ist nur einmal verwendbar und 30 Tage gültig)</p>
@@ -1308,6 +1343,7 @@ class NotificationService
             <span style="color: #666;">→</span>
             <span style="padding: 8px 16px; background: #e7f3ff; border: 1px solid #0056b3; border-radius: 3px; margin-left: 10px; color: #0056b3; font-weight: bold;">{{new_status}}</span>
         </div>
+        <p style="margin: 0 0 15px 0; color: #666;">Changed by: <strong>{{changed_by}}</strong></p>
         
         <a href="{{issue_url}}" style="display: inline-block; background: #0056b3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 3px; font-weight: bold;">View Issue</a>
         <p style="margin: 10px 0 0 0; font-size: 12px; color: #666;">(This link is valid for one-time use and 30 days)</p>
@@ -1487,7 +1523,7 @@ class NotificationService
         }
 
         $sentByUser = rex_user::get($sentByUserId);
-        $sentByName = $sentByUser ? $sentByUser->getValue('name') : 'Unbekannt';
+        $sentByName = $sentByUser ? UiHelper::userName($sentByUser) : 'Unbekannt';
 
         $subject = self::subject($assignedUser, 'issue_tracker_reminder_subject', $issue->getId(), $issue->getTitle());
 
@@ -1516,7 +1552,7 @@ class NotificationService
 
         $template = self::getTemplate('reminder', $assignedUser);
         $body = self::replaceTemplatePlaceholders($template, [
-            'recipient_name' => $assignedUser->getValue('name'),
+            'recipient_name' => UiHelper::userName($assignedUser),
             'issue_id' => $issue->getId(),
             'issue_title' => $issue->getTitle(),
             'issue_category' => $issue->getCategory(),
@@ -1548,7 +1584,7 @@ class NotificationService
                 'reminder_sent',
                 'reminder',
                 null,
-                $assignedUser->getValue('name'),
+                UiHelper::userName($assignedUser),
             );
         }
 
@@ -1652,7 +1688,7 @@ class NotificationService
         $noteHtml = '' !== trim($note) ? '<div style="margin:0 0 18px;padding:12px 16px;border-left:4px solid #2a6aa8;background:#f1f5fa;">' . nl2br(rex_escape(trim($note))) . '</div>' : '';
 
         return EmailTemplateService::getHtmlWrapper(
-            '<p>' . ($en ? 'Hello' : 'Hallo') . ' ' . rex_escape((string) $recipient->getValue('name')) . ',</p>' . $noteHtml
+            '<p>' . ($en ? 'Hello' : 'Hallo') . ' ' . rex_escape((string) UiHelper::userName($recipient)) . ',</p>' . $noteHtml
             . '<h2 style="margin:0 0 12px;">' . rex_escape($issue->getTitle()) . '</h2>' . $html
             . '<p style="margin:24px 0 6px;"><a href="' . rex_escape($url) . '" style="display:inline-block;padding:12px 22px;border-radius:4px;background:#2a6aa8;color:#ffffff;text-decoration:none;font-weight:bold;">' . ($en ? 'Open issue' : 'Thema öffnen') . '</a></p>'
             . '<p style="font-size:12px;color:#666666;">' . ($en ? 'This link can be used once and is valid for 30 days.' : 'Dieser Link ist einmal verwendbar und 30 Tage gültig.') . '</p>',

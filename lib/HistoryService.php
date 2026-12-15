@@ -40,7 +40,7 @@ class HistoryService
         $sql = rex_sql::factory();
         $sql->setQuery(
             'SELECT * FROM ' . rex::getTable('issue_tracker_history') . 
-            ' WHERE issue_id = ? ORDER BY created_at DESC',
+            ' WHERE issue_id = ? ORDER BY created_at DESC, id DESC',
             [$issueId]
         );
 
@@ -108,11 +108,11 @@ class HistoryService
                     // Usernamen anstelle von IDs
                     if ($oldValue) {
                         $user = rex_user::get($oldValue);
-                        $oldValue = $user ? $user->getValue('name') : 'User #' . $oldValue;
+                        $oldValue = $user ? UiHelper::userName($user) : 'User #' . $oldValue;
                     }
                     if ($newValue) {
                         $user = rex_user::get($newValue);
-                        $newValue = $user ? $user->getValue('name') : 'User #' . $newValue;
+                        $newValue = $user ? UiHelper::userName($user) : 'User #' . $newValue;
                     }
                     break;
                 case 'due_date':
@@ -135,6 +135,28 @@ class HistoryService
     }
 
     /**
+     * Gespeicherten Wert als Klartext (Werte liegen teils bereits HTML-kodiert vor, sonst doppelt kodiert: „&amp;amp;“)
+     */
+    private static function plainText(string $value): string
+    {
+        return trim(html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /**
+     * Anzeige-Wert für Status/Priorität (z. B. „Erledigt“ statt „closed“), sonst der gespeicherte Wert
+     */
+    private static function valueLabel(?string $type, string $value): string
+    {
+        if ('' === $value) {
+            return '—';
+        }
+        if (null !== $type && \rex_i18n::hasMsg('issue_tracker_' . $type . '_' . $value)) {
+            return \rex_i18n::msg('issue_tracker_' . $type . '_' . $value);
+        }
+        return $value;
+    }
+
+    /**
      * Gibt einen formatierten History-Text zurück
      */
     public static function formatEntry(array $entry): string
@@ -146,12 +168,28 @@ class HistoryService
                 return $package->i18n('issue_tracker_history_created');
             
             case 'update':
+            case 'updated': // Statuswechsel per Schnellauswahl bzw. Schließen per Kommentar
                 if (!empty($entry['field'])) {
-                    $old = $entry['old_value'] ?: '—';
-                    $new = $entry['new_value'] ?: '—';
+                    // Status und Priorität: Feld und Werte übersetzen (gespeichert als „Status“/„status“, Werte als Schlüssel)
+                    $type = match (mb_strtolower((string) $entry['field'])) {
+                        'status' => 'status',
+                        'priorität', 'priority' => 'priority',
+                        default => null,
+                    };
+                    // lange Texte (Beschreibung): nur Hinweis, Vorher/Nachher zum Aufklappen
+                    if (in_array(mb_strtolower((string) $entry['field']), ['beschreibung', 'description'], true)) {
+                        return \rex_escape($package->i18n('issue_tracker_history_description_changed'))
+                            . '<details class="it-history-details"><summary>' . \rex_escape($package->i18n('issue_tracker_history_show_changes')) . '</summary>'
+                            . '<p><strong>' . \rex_escape($package->i18n('issue_tracker_history_before')) . ':</strong><br>' . nl2br(\rex_escape(self::plainText((string) $entry['old_value']))) . '</p>'
+                            . '<p><strong>' . \rex_escape($package->i18n('issue_tracker_history_after')) . ':</strong><br>' . nl2br(\rex_escape(self::plainText((string) $entry['new_value']))) . '</p>'
+                            . '</details>';
+                    }
+                    $label = null !== $type ? $package->i18n('issue_tracker_' . $type) : (string) $entry['field'];
+                    $old = self::valueLabel($type, self::plainText((string) $entry['old_value']));
+                    $new = self::valueLabel($type, self::plainText((string) $entry['new_value']));
                     return sprintf(
                         '%s: <span class="text-muted">%s</span> → <strong>%s</strong>',
-                        $entry['field'],
+                        \rex_escape($label),
                         \rex_escape($old),
                         \rex_escape($new)
                     );
@@ -159,6 +197,7 @@ class HistoryService
                 return $package->i18n('issue_tracker_history_updated');
             
             case 'comment':
+            case 'commented':
                 return $package->i18n('issue_tracker_history_commented');
             
             case 'close':

@@ -228,6 +228,9 @@ button.it-seg-btn { margin: 0; border: 0; background: transparent; color: var(--
 .it-history li { display: grid; grid-template-columns: 120px 140px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-top: 1px solid var(--it-sep); }
 .it-history li:first-child { border-top: 0; }
 .it-history time { color: var(--it-muted); font-size: calc(13px * var(--it-scale, 1)); }
+.it-history-details { margin-top: 2px; }
+.it-history-details summary { cursor: pointer; color: var(--it-muted); font-size: calc(13px * var(--it-scale, 1)); }
+.it-history-details p { margin: 6px 0 0; color: var(--it-muted); }
 
 /* Anhänge */
 .it-att-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -292,6 +295,7 @@ button.it-seg-btn { margin: 0; border: 0; background: transparent; color: var(--
 .it-file.has-files { border-color: var(--it-accent); }
 .it-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: calc(14px * var(--it-scale, 1)); font-weight: 400; }
 .it-check input { margin: 0; }
+.it-compose-status select { width: auto; display: inline-block; height: auto; padding: 4px 8px; }
 .it-rp-sticky { position: absolute; right: 18px; bottom: 16px; z-index: 7; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: var(--it-accent); box-shadow: 0 4px 14px rgba(16, 24, 40, .2); color: var(--it-accent-text); font-size: calc(14px * var(--it-scale, 1)); font-weight: 600; }
 .it-mail a.it-rp-sticky, .it-mail a.it-rp-sticky:hover, .it-mail a.it-rp-sticky:focus { color: var(--it-accent-text); text-decoration: none; }
 .it-rp-sticky.is-hidden { display: none; }
@@ -514,8 +518,8 @@ details.it-mbx-section[open] > summary .it-mbx-seccount { display: none; }
 .it-mail .it-pcard-status a { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; color: var(--it-text); text-decoration: none; }
 .it-pcard-status .it-mbx-count { margin-left: auto; }
 
-/* Menüs in der scrollenden Seitenleiste nicht abschneiden (Position setzt it-mail.js) */
-@media (min-width: 1200px) {
+/* Menüs in der Seitenleiste nicht abschneiden (Position setzt it-mail.js; unter 768 px öffnen Menüs als Blatt am unteren Rand) */
+@media (min-width: 768px) {
     .it-mbx .it-menu.is-fixed > .it-menu-pop { position: fixed; top: var(--pop-top, 0); left: var(--pop-left, 0); right: auto; }
 }
 

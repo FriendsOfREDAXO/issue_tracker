@@ -52,8 +52,9 @@ if (rex_post('test_template', 'string', '') !== '' && \FriendsOfREDAXO\IssueTrac
                 'sent_by_name' => 'Max Mustermann',
                 'due_date' => '<br><strong>Fällig am:</strong> <span class="badge badge-danger">⚠ 01.02.2026</span>',
                 'comment_text' => 'Das ist ein Test-Kommentar mit wichtigen Informationen.',
-                'old_status' => 'open',
-                'new_status' => 'in_progress',
+                'old_status' => rex_i18n::rawMsgInLocale('issue_tracker_status_open', 'en' === $lang ? 'en_gb' : 'de_de'),
+                'new_status' => rex_i18n::rawMsgInLocale('issue_tracker_status_in_progress', 'en' === $lang ? 'en_gb' : 'de_de'),
+                'changed_by' => 'Max Mustermann',
                 'issue_url' => rex::getServer() . rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => 42]),
                 'affected_page' => '<br><strong>' . rex_i18n::rawMsgInLocale('issue_tracker_affected_page', 'en' === $lang ? 'en_gb' : 'de_de') . ':</strong> <a href="' . rex_escape(rex::getServer()) . '">' . rex_escape((string) rex::getServerName()) . '</a> ' . rex_escape(rex::getServer()),
             ];
@@ -143,6 +144,7 @@ $placeholders = [
     'comment_text' => 'Ich habe mir das angesehen und melde mich morgen.',
     'old_status' => rex_i18n::rawMsg('issue_tracker_status_open'),
     'new_status' => rex_i18n::rawMsg('issue_tracker_status_in_progress'),
+    'changed_by' => 'Max Mustermann',
     'due_date' => '<br><strong>Fällig am:</strong> 01.02.2026',
     'affected_page' => '<br><strong>' . rex_i18n::rawMsg('issue_tracker_affected_page') . ':</strong> <a href="#">Kontakt</a> https://www.example.org/kontakt/',
 ];
