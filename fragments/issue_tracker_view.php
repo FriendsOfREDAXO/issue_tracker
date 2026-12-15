@@ -678,7 +678,7 @@ $relatedIssues = $issue->getDuplicates();
                     <?php foreach ($history as $entry): ?>
                     <li>
                         <time><?= $entry['created_at']->format('d.m.Y H:i') ?></time>
-                        <strong><?= $entry['user'] ? rex_escape($entry['user']->getValue('name')) : 'System' ?></strong>
+                        <strong><?= $entry['user'] ? rex_escape(\FriendsOfREDAXO\IssueTracker\UiHelper::userName($entry['user'])) : 'System' ?></strong>
                         <span><?= HistoryService::formatEntry($entry) ?></span>
                     </li>
                     <?php endforeach; ?>
@@ -718,10 +718,16 @@ $relatedIssues = $issue->getDuplicates();
                             <input type="file" name="comment_attachments[]" multiple
                                    accept="<?= rex_escape(Attachment::acceptAttribute()) ?>">
                         </label>
-                        <?php if ($canQuickEdit && !$isDone): ?>
-                        <label class="it-check">
-                            <input type="checkbox" name="close_and_comment" value="1">
-                            <span><?= $package->i18n('issue_tracker_close_and_comment') ?> <small class="it-muted-text">– <?= $package->i18n('issue_tracker_close_and_comment_help') ?></small></span>
+                        <?php if ($canQuickEdit && count($statuses) > 0): ?>
+                        <label class="it-check it-compose-status">
+                            <span><?= $package->i18n('issue_tracker_reply_status') ?></span>
+                            <select name="comment_status" class="form-control input-sm">
+                                <option value=""><?= rex_escape($package->i18n('issue_tracker_reply_status_keep', $package->i18n('issue_tracker_status_' . $status))) ?></option>
+                                <?php foreach ($statuses as $statusKey => $statusLabel): ?>
+                                <?php if ($statusKey === $status) { continue; } ?>
+                                <option value="<?= rex_escape($statusKey) ?>"><?= $package->i18n('issue_tracker_status_' . $statusKey) ?></option>
+                                <?php endforeach; ?>
+                            </select>
                         </label>
                         <?php endif; ?>
                         <button type="submit" class="btn btn-primary it-btn-primary it-compose-send"><?= $package->i18n('issue_tracker_mail_send_reply') ?></button>

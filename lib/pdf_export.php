@@ -336,7 +336,7 @@ ob_start();
     <div class="header">
         <h1><?= \rex_escape($package->i18n('issue_tracker')) ?> - Export</h1>
         <div class="meta">
-            <?= date('d.m.Y H:i:s') ?> | <?= \rex_escape($currentUser->getValue('name')) ?>
+            <?= date('d.m.Y H:i:s') ?> | <?= \rex_escape(\FriendsOfREDAXO\IssueTracker\UiHelper::userName($currentUser)) ?>
         </div>
     </div>
 
@@ -427,7 +427,7 @@ ob_start();
                         $assigned = '';
                         if ($issue->getAssignedUserId()) {
                             $assignedUser = \rex_user::get($issue->getAssignedUserId());
-                            $assigned = $assignedUser ? $assignedUser->getValue('name') : '';
+                            $assigned = $assignedUser ? \FriendsOfREDAXO\IssueTracker\UiHelper::userName($assignedUser) : '';
                         }
                         echo \rex_escape($assigned);
                         ?>

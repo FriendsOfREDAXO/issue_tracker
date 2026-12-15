@@ -69,13 +69,13 @@ class rex_api_issue_tracker_export extends rex_api_function
             $assigned = '';
             if ($issue->getAssignedUserId()) {
                 $assignedUser = rex_user::get($issue->getAssignedUserId());
-                $assigned = $assignedUser ? $assignedUser->getValue('name') : '';
+                $assigned = $assignedUser ? UiHelper::userName($assignedUser) : '';
             }
             
             $creator = '';
             if ($issue->getCreatedBy()) {
                 $creatorUser = rex_user::get($issue->getCreatedBy());
-                $creator = $creatorUser ? $creatorUser->getValue('name') : '';
+                $creator = $creatorUser ? UiHelper::userName($creatorUser) : '';
             }
             
             // Tags zusammensammeln

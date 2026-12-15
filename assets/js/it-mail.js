@@ -1178,8 +1178,13 @@
             var pop = m.querySelector('.it-menu-pop');
             if (!pop) { return; }
             pop.style.setProperty('--pop-top', Math.round(r.bottom + 4) + 'px');
-            pop.style.setProperty('--pop-left', Math.round(Math.min(r.left, window.innerWidth - 240)) + 'px');
+            pop.style.setProperty('--pop-left', Math.round(Math.max(8, Math.min(r.left, window.innerWidth - 240))) + 'px');
             m.classList.add('is-fixed');
+            // Rechts kein Platz (z. B. größere Schrift): am rechten Fensterrand ausrichten
+            var pw = pop.getBoundingClientRect().width;
+            if (r.left + pw > window.innerWidth - 8) {
+                pop.style.setProperty('--pop-left', Math.round(Math.max(8, window.innerWidth - pw - 8)) + 'px');
+            }
             // Unten kein Platz (z. B. kleine Laptop-Höhe): über dem Auslöser öffnen
             var ph = pop.getBoundingClientRect().height;
             if (r.bottom + 4 + ph > window.innerHeight - 8 && r.top - ph - 4 >= 8) {

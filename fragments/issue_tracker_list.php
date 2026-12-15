@@ -552,7 +552,7 @@ foreach ($state as $k => $v) {
                             <?php if ($issue->getAssignedUserId() === null): ?>
                                 <?= $package->i18n('issue_tracker_assigned_all_users') ?>
                             <?php else: ?>
-                                <?= $assignedUser ? rex_escape($assignedUser->getValue('name')) : '-' ?>
+                                <?= $assignedUser ? rex_escape(\FriendsOfREDAXO\IssueTracker\UiHelper::userName($assignedUser)) : '-' ?>
                             <?php endif; ?>
                         </td>
                         <td>
