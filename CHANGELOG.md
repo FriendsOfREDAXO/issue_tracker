@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [Unveröffentlicht]
+
+### Behoben
+- **Review-Leiste unter strenger Content Security Policy:** Das Skript der Leiste trägt jetzt die Nonce von REDAXO (`rex_response::getNonce()`). Auf Websites mit `'strict-dynamic'` oder reiner Nonce-Regel in `script-src` hat der Browser es bisher blockiert.
+
 ## [3.10.0] – 2026-12-15
 
 ### Neu
