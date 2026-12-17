@@ -527,6 +527,8 @@ class EmailTemplateService
         $sql->setWhere(['setting_key' => $key]);
         $sql->setValue('setting_value', $value);
 
-        return $sql->update() > 0;
+        $sql->update();
+
+        return true;
     }
 }

@@ -79,7 +79,7 @@ if ($saveSettings) {
     if (!ctype_digit($postedCooldown) || (int) $postedCooldown < 1 || (int) $postedCooldown > 720) {
         $formErrors['reminder-cooldown'] = rex_i18n::rawMsg('issue_tracker_ui_error_cooldown');
     }
-    if (!array_filter(rex_post('categories', 'array', []), 'strlen')) {
+    if (!array_filter(rex_post('categories', 'array', []), static fn ($v): bool => '' !== (string) $v)) {
         $formErrors['issue-tracker-categories'] = rex_i18n::rawMsg('issue_tracker_ui_error_categories');
     }
 }
@@ -96,7 +96,7 @@ if ($saveSettings && !$formErrors) {
     rex_config::set('issue_tracker', 'fullscreen', rex_post('fullscreen', 'int', 0) === 1);
 
     // Kategorien
-    $categories = array_filter(rex_post('categories', 'array', []), 'strlen');
+    $categories = array_filter(rex_post('categories', 'array', []), static fn ($v): bool => '' !== (string) $v);
     rex_sql::factory()
         ->setTable(rex::getTable('issue_tracker_settings'))
         ->setValue('setting_key', 'categories')
@@ -195,7 +195,7 @@ $fragment->setVar('fullscreen', \FriendsOfREDAXO\IssueTracker\AppShell::isEnable
 if ($formErrors) {
     // Eingegebene Werte wieder anzeigen
     $fragment->setVar('menuTitle', rex_post('menu_title', 'string', ''));
-    $fragment->setVar('categories', array_values(array_filter(rex_post('categories', 'array', []), 'strlen')));
+    $fragment->setVar('categories', array_values(array_filter(rex_post('categories', 'array', []), static fn ($v): bool => '' !== (string) $v)));
     $fragment->setVar('emailEnabled', rex_post('email_enabled', 'int', 0));
     $fragment->setVar('emailFromAddress', rex_post('email_from_address', 'string', ''));
     $fragment->setVar('emailFromName', rex_post('email_from_name', 'string', ''));

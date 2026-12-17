@@ -186,14 +186,29 @@ class PermissionService
             return true;
         }
         
-        // Komplexe Berechtigung prüfen
-        $complexPerm = $user->getComplexPerm('structure_mountpoints');
-        if ($complexPerm === null) {
+        if (!\rex_addon::get('yrewrite')->isAvailable()) {
             return false;
         }
-        
-        /** @psalm-suppress UndefinedMethod - hasPerm ist eine dynamische Methode von rex_complex_perm */
-        return $complexPerm->hasPerm($domainId);
+        $domain = \rex_yrewrite::getDomainById($domainId);
+
+        return null !== $domain && self::hasMountAccess($user, (int) $domain->getMountId());
+    }
+
+    /**
+     * Darf der Benutzer die Kategorie bearbeiten, in der eine Domain liegt (Mount-ID der Domain)?
+     * Ohne Mount-ID (ganze Struktur) braucht er Zugriff auf alle Kategorien.
+     */
+    public static function hasMountAccess(rex_user $user, int $mountId): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+        $perm = $user->getComplexPerm('structure');
+        if (!$perm instanceof \rex_structure_perm) {
+            return false;
+        }
+
+        return $mountId > 0 ? $perm->hasCategoryPerm($mountId) : (bool) $perm->hasAll();
     }
 
     /**

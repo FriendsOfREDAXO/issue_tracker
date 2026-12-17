@@ -15,26 +15,25 @@ use rex_user;
  */
 class rex_api_issue_tracker_export extends rex_api_function
 {
-    protected $published = true;
+    protected $published = false;
 
-    public function execute(): void
+    public function execute(): never
     {
-        // Permission Check
-        if (!PermissionService::isLoggedIn()) {
+        // Gleiches Recht wie für die Themenliste
+        $user = rex::getUser();
+        if (null === $user || (!$user->isAdmin() && !$user->hasPerm('issue_tracker[]'))) {
             $this->sendError('Keine Berechtigung');
-            return;
         }
 
         $exportFormat = rex_request('format', 'string', 'csv');
         
         if ($exportFormat === 'csv') {
             $this->exportCsv();
-        } else {
-            $this->sendError('Unbekanntes Export-Format');
         }
+        $this->sendError('Unbekanntes Export-Format');
     }
 
-    private function exportCsv(): void
+    private function exportCsv(): never
     {
         rex_response::cleanOutputBuffers();
         
@@ -219,7 +218,7 @@ class rex_api_issue_tracker_export extends rex_api_function
         return $value;
     }
 
-    private function sendError(string $message): void
+    private function sendError(string $message): never
     {
         rex_response::cleanOutputBuffers();
         rex_response::sendJson(['error' => $message]);

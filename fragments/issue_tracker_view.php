@@ -104,7 +104,7 @@ $renderAttachments = static function (array $list, string $group) use ($package)
 /**
  * Eine Nachricht der Unterhaltung (Kommentar oder Antwort).
  */
-$renderComment = static function ($comment, bool $isReply) use (&$renderComment, $package, $issue, $currentUser, $canModerate, $selfAction, $render, $renderAttachments): string {
+$renderComment = static function ($comment, bool $isReply) use (&$renderComment, $package, $currentUser, $canModerate, $selfAction, $render, $renderAttachments): string {
     $cid = (int) $comment->getId();
     $user = $comment->getCreator();
     $name = $comment->getAuthorName('Unknown');

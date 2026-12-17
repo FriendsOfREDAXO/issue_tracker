@@ -219,7 +219,7 @@ class rex_api_issue_tracker_stats extends rex_api_function
      */
     private function sendError(string $message, int $httpCode = 400): void
     {
-        rex_response::setStatus($httpCode);
+        rex_response::setStatus([401 => rex_response::HTTP_UNAUTHORIZED, 403 => rex_response::HTTP_FORBIDDEN][$httpCode] ?? rex_response::HTTP_BAD_REQUEST);
         rex_response::sendJson([
             'success' => false,
             'error' => $message,

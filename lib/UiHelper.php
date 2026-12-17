@@ -228,6 +228,7 @@ final class UiHelper
      */
     public static function deployWarning(): string
     {
+        // @phpstan-ignore class.notFound (ydeploy ist optional)
         if (!\rex::getUser()?->isAdmin() || !\rex_addon::get('ydeploy')->isAvailable() || !\rex_ydeploy::factory()->isDeployed()) {
             return '';
         }
