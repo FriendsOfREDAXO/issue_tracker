@@ -918,7 +918,8 @@
         }
         var keepRect = el ? el.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
         var keep = { top: keepRect.top - Math.max(pad, minH), bottom: keepRect.bottom + Math.max(pad, minH) };
-        return load.then(function () {
+        var videos = [];
+        var shot = load.then(function () {
             var cr = ctx.getBoundingClientRect();
             var scale = Math.min(window.devicePixelRatio || 1, 1.5);
             var opts = {
@@ -927,12 +928,28 @@
                 filter: function (node) {
                     if (node.nodeType !== 1) { return true; }
                     if (node.tagName === 'IT-REVIEW-BAR') { return false; }
+                    // modern-screenshot setzt currentSrc ins <img>; ein <source> daneben würde wieder Vorrang bekommen, das Foto fehlt dann
+                    if (node.tagName === 'SOURCE') { return false; }
                     // noch nicht geladene Bilder (loading=lazy außerhalb des Fensters) blockieren sonst bis zum Timeout
                     if (node.tagName === 'IMG' && !(node.complete && node.naturalWidth)) { return false; }
                     var b = node.getBoundingClientRect();
                     if (!b.width && !b.height) { return true; }
                     // nur unterhalb weglassen – oberhalb würde das Layout nach oben rutschen
                     return b.top <= keep.bottom;
+                },
+                // Standbilder der Videos (siehe unten) wie ein Video einpassen: object-fit ist dort contain, bei <img> fill
+                onCloneEachNode: function (node) {
+                    if (node.tagName === 'IMG' && !node.style.objectFit && videos.some(function (v) { return v.poster === node.src; })) {
+                        node.style.objectFit = 'contain';
+                    }
+                },
+                // Attribute wie :class oder x-on:click (Alpine.js) sind kein gültiges XML – das ganze Bild bliebe leer
+                onCreateForeignObjectSvg: function (svg) {
+                    svg.querySelectorAll('*').forEach(function (node) {
+                        Array.from(node.attributes).forEach(function (a) {
+                            if (!a.namespaceURI && !/^[A-Za-z_][\w.-]*$/.test(a.name)) { node.removeAttribute(a.name); }
+                        });
+                    });
                 },
                 backgroundColor: getComputedStyle(document.body).backgroundColor || '#ffffff',
                 timeout: 3000
@@ -956,6 +973,23 @@
                 } catch (e) { return false; }
             };
             self.shotStatus = 'ok';
+            // modern-screenshot lädt Videos neu und wartet dabei ohne Zeitlimit. Ohne currentSrc nimmt es das Poster:
+            // für die Aufnahme ist das das aktuelle Bild des Videos, sonst sein Poster, sonst ein leeres Bild.
+            videos = Array.from(ctx.querySelectorAll('video'));
+            videos.forEach(function (v) {
+                var still = v.poster || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                if (v.readyState >= 2 && v.videoWidth) {
+                    try {
+                        var frame = document.createElement('canvas');
+                        frame.width = v.videoWidth;
+                        frame.height = v.videoHeight;
+                        frame.getContext('2d').drawImage(v, 0, 0);
+                        still = frame.toDataURL('image/jpeg', 0.85);
+                    } catch (e) { /* Video von fremder Domain: Poster */ }
+                }
+                Object.defineProperty(v, 'currentSrc', { value: '', configurable: true });
+                Object.defineProperty(v, 'poster', { value: still, configurable: true });
+            });
             var render = function () { return window.modernScreenshot.domToCanvas(ctx, opts); };
             return render().then(function (first) {
                 if (!isBlank(first)) { return first; }
@@ -993,10 +1027,16 @@
                 if (data.length > 5200000) { data = out.toDataURL('image/jpeg', 0.6); }
                 return data.length > 5400000 ? '' : data;
             });
-        }).catch(function (e) {
+        });
+        // Zeitlimit für alles zusammen: bleibt die Aufnahme hängen, geht die Anmerkung ohne Bild raus
+        var limit = new Promise(function (resolve, reject) { setTimeout(function () { reject(new Error('timeout')); }, 45000); });
+        return Promise.race([shot, limit]).catch(function (e) {
             if (window.console) { console.warn('it-review: screenshot failed', e); }
             self.shotStatus = 'failed';
             return '';
+        }).then(function (data) {
+            videos.forEach(function (v) { delete v.currentSrc; delete v.poster; });
+            return data;
         });
     };
 
