@@ -2,12 +2,10 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
-## [Unveröffentlicht]
-
-### Sicherheit
-- **Review: nur Adressen der eigenen Website.** Eine Anmerkung speichert und verlinkt ihre Seitenadresse nur noch, wenn sie zu dieser Website gehört (Server oder YRewrite-Domain), sonst gilt der Pfad. Bisher konnte ein Gast eine fremde Adresse speichern; die Mail an andere Gäste hätte deren persönlichen Schlüssel dorthin geschickt. Pfade verlieren außerdem Steuerzeichen, und der persönliche Link leitet nur noch innerhalb der Website weiter, damit nichts auf eine fremde Website führt. Gilt auch für schon gespeicherte Anmerkungen. (@ynamite)
+## [3.12.0] – 2026-12-18
 
 ### Geändert
+- **Review – Seitenadressen:** Anmerkungen speichern und verlinken ihre Adresse nur, wenn sie zu dieser Website gehört (Server oder YRewrite-Domain), sonst den Pfad. Der persönliche Link leitet nach dem Einlösen immer innerhalb der Website weiter. (@ynamite)
 - **Anhänge: nur gängige Dateitypen.** Erlaubt sind JPG, PNG, GIF, WebP, AVIF, SVG, PDF, EPS, Word, Excel und PowerPoint (`.docx`, `.xlsx`, `.pptx`), MP4 und ZIP. SVG-Dateien werden beim Hochladen mit dem Bereiniger des Medienpools bereinigt. Bilder, PDF und Videos öffnen im Browser, alles andere wird heruntergeladen.
 - **Private Projekte:** Ihre Themen sehen nur Mitglieder, Ersteller und Zuständige (und Admins) – in Liste, Zählern, Ansicht, CSV- und PDF-Export, Projektkarte und verknüpften Themen.
 - **Interne Kommentare** sehen nur Admins und Issue-Manager (Ansicht, Bearbeiten, Anhänge, E-Mails). Antworten auf einen internen Kommentar sind ebenfalls intern; interne Kommentare sind im Verlauf gekennzeichnet.
