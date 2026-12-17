@@ -56,7 +56,7 @@ Die Einstellungsseite zeigt die Adresse auf Basis der Server-Adresse aus den RED
     "installation": {
         "name": "Beispiel-Website",
         "url": "https://example.com/",
-        "version": "3.11.1"
+        "version": "3.12.0"
     },
     "stats": {
         "issues": {

@@ -65,8 +65,8 @@ $viewUrl = rex_url::backendPage('issue_tracker/issues/view', ['issue_id' => $iss
 $listUrl = rex_url::backendPage('issue_tracker/issues/list', ['screen' => 'list']);
 
 // Checklisten im Lesebereich an die aktuelle Seite zurücksenden
-$render = static function (string $text, ?int $commentId = null, bool $interactive = true) use ($issue, $embedded, $viewUrl, $selfUrl): string {
-    $html = ContentRenderer::render($text, $issue->getId(), $commentId, $interactive);
+$render = static function (string $text, ?int $commentId = null, bool $interactive = true, bool $plain = false) use ($issue, $embedded, $viewUrl, $selfUrl): string {
+    $html = ContentRenderer::render($text, $issue->getId(), $commentId, $interactive, $plain);
     // nur die Ziele der Checklisten-Formulare ersetzen – Verweise auf andere Themen (#50 in #5) bleiben unverändert
     return $embedded ? str_replace('action="' . rex_escape($viewUrl) . '"', 'action="' . rex_escape($selfUrl) . '"', $html) : $html;
 };
@@ -117,6 +117,9 @@ $renderComment = static function ($comment, bool $isReply) use (&$renderComment,
             <?= UiHelper::avatar((int) $comment->getCreatedBy(), $name, $isReply) ?>
             <div class="it-msg-who">
                 <strong class="it-msg-name"><?= rex_escape($name) ?></strong>
+                <?php if ($comment->isInternal()): ?>
+                    <span class="it-badge it-badge--warn"><i class="rex-icon fa-lock" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_internal') ?></span>
+                <?php endif; ?>
                 <?php if ($comment->isSolution()): ?>
                     <span class="it-badge it-badge--ok"><i class="rex-icon fa-check-circle" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_solution') ?></span>
                 <?php elseif ($comment->isPinned()): ?>
@@ -166,11 +169,11 @@ $renderComment = static function ($comment, bool $isReply) use (&$renderComment,
         </div>
         <?php endif; ?>
 
-        <div class="it-msg-body issue-tracker-comment-content" id="comment-content-<?= $cid ?>"><?= $render($comment->getComment(), $cid, $currentUser->isAdmin() || $comment->getCreatedBy() === (int) $currentUser->getId()) ?></div>
+        <div class="it-msg-body issue-tracker-comment-content" id="comment-content-<?= $cid ?>"><?= $render($comment->getComment(), $cid, $currentUser->isAdmin() || $comment->getCreatedBy() === (int) $currentUser->getId(), $comment->getGuestId() > 0) ?></div>
         <?= $renderAttachments(Attachment::getByComment($cid), 'comment-' . $cid) ?>
 
         <?php if (!$isReply):
-            $replies = $comment->getReplies(); ?>
+            $replies = \FriendsOfREDAXO\IssueTracker\Comment::filterVisible($comment->getReplies()); ?>
         <div id="reply-form-<?= $cid ?>" class="it-msg-replyform" hidden>
             <form method="post" action="<?= $selfAction ?>">
                 <input type="hidden" name="add_comment" value="1" />
@@ -197,8 +200,12 @@ $topLevelComments = array_filter($comments, static fn ($c) => $c->getParentComme
 $pinnedComments = array_filter($comments, static fn ($c) => $c->isPinned() || $c->isSolution());
 $clProgress = ContentRenderer::getChecklistProgress($issue->getDescription());
 $relatedTo = $issue->getDuplicateOf();
+// Verknüpfte Issues nur zeigen, wenn der Benutzer sie sehen darf (sonst verrät der Titel ein privates Issue)
 $relatedIssue = $relatedTo !== null ? $issue->getDuplicateIssue() : null;
-$relatedIssues = $issue->getDuplicates();
+if (null !== $relatedIssue && !PermissionService::canView($relatedIssue)) {
+    $relatedIssue = null;
+}
+$relatedIssues = array_values(array_filter($issue->getDuplicates(), static fn ($r) => PermissionService::canView($r)));
 ?>
 <?php $itTbLabels = ['bold' => $package->i18n('issue_tracker_mail_tb_bold'), 'italic' => $package->i18n('issue_tracker_mail_tb_italic'), 'unordered-list' => $package->i18n('issue_tracker_mail_tb_list'), 'ordered-list' => $package->i18n('issue_tracker_mail_tb_olist'), 'link' => $package->i18n('issue_tracker_mail_tb_link'), 'image' => $package->i18n('issue_tracker_mail_tb_image'), 'preview' => $package->i18n('issue_tracker_mail_tb_preview'), 'rex-link' => $package->i18n('issue_tracker_mail_tb_page')]; ?>
 <article class="it-rp issue-tracker-view" data-issue-id="<?= $issue->getId() ?>" data-it-tb-labels="<?= rex_escape(json_encode($itTbLabels)) ?>">
@@ -392,7 +399,7 @@ $relatedIssues = $issue->getDuplicates();
                 <progress class="it-progress" max="<?= (int) $clProgress['total'] ?>" value="<?= (int) $clProgress['checked'] ?>"></progress>
             </div>
             <?php endif; ?>
-            <?= $render($issue->getDescription(), null, PermissionService::canEdit($issue)) ?>
+            <?= $render($issue->getDescription(), null, PermissionService::canEdit($issue), $issue->getGuestId() > 0) ?>
         </div>
 
         <?= $renderAttachments($attachments, 'issue-' . $issue->getId()) ?>
@@ -460,6 +467,7 @@ $relatedIssues = $issue->getDuplicates();
                 $rvSlice = (int) $reviewAnchor['slice_id'];
                 $rvHash = $rvSlice > 0 ? \FriendsOfREDAXO\IssueTracker\Review\ReviewService::sliceHash($rvSlice) : null;
                 $rvUrl = (string) ($reviewAnchor['url'] ?: $issue->getAffectedUrl());
+                $rvUrl = \FriendsOfREDAXO\IssueTracker\Review\ReviewService::isOwnUrl($rvUrl) ? \FriendsOfREDAXO\IssueTracker\Issue::toAbsoluteUrl($rvUrl) : \FriendsOfREDAXO\IssueTracker\Issue::toAbsoluteUrl((string) $reviewAnchor['path']);
                 $rvKind = (string) $reviewAnchor['kind'];
             ?>
             <div class="it-rp-fact--wide it-review-fact"><dt><?= $package->i18n('issue_tracker_review_panel') ?></dt><dd>
@@ -469,7 +477,7 @@ $relatedIssues = $issue->getDuplicates();
                 <?php if ($rvSlice > 0 && null === $rvHash): ?> <span class="it-badge it-badge--warn"><?= $package->i18n('issue_tracker_review_panel_gone') ?></span>
                 <?php elseif ($rvSlice > 0 && $rvHash !== $reviewAnchor['slice_hash']): ?> <span class="it-badge it-badge--warn"><?= $package->i18n('issue_tracker_review_panel_changed') ?></span><?php endif; ?>
                 <br>
-                <?php if ('' !== $rvUrl && \FriendsOfREDAXO\IssueTracker\Issue::isValidAffectedUrl($rvUrl)): ?>
+                <?php if ('' !== (string) $reviewAnchor['path']): ?>
                 <a class="it-affected-link" href="<?= rex_escape(\FriendsOfREDAXO\IssueTracker\Review\Links::url($rvUrl, 'on', $issue->getId())) ?>" target="_blank" rel="noopener"><i class="rex-icon fa-crosshairs" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_review_panel_show') ?></a>
                 <?php endif; ?>
                 <?php if ($rvSlice > 0 && null !== $rvHash && $reviewAnchor['article_id']): ?>
@@ -652,7 +660,7 @@ $relatedIssues = $issue->getDuplicates();
                             <option value="">-- <?= $package->i18n('issue_tracker_select_open_issue') ?> --</option>
                             <?php
                             $sqlIssues = rex_sql::factory();
-                            $sqlIssues->setQuery('SELECT id, title, category, status FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE id != ? AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('') . ' AND status IN ("open", "in_progress", "planned") ORDER BY id DESC LIMIT 100', [$issue->getId()]);
+                            $sqlIssues->setQuery('SELECT id, title, category, status FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE id != ? AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('') . ' AND ' . PermissionService::accessCondition('') . ' AND status IN ("open", "in_progress", "planned") ORDER BY id DESC LIMIT 100', [$issue->getId()]);
                             foreach ($sqlIssues as $issueOption) {
                                 echo '<option value="' . (int) $issueOption->getValue('id') . '">#' . (int) $issueOption->getValue('id') . ' - ' . rex_escape($issueOption->getValue('title'))
                                     . ' (' . rex_escape($package->i18n('issue_tracker_status_' . $issueOption->getValue('status'))) . ', ' . rex_escape($issueOption->getValue('category')) . ')</option>';

@@ -9,6 +9,7 @@ use FriendsOfREDAXO\IssueTracker\Issue;
 use FriendsOfREDAXO\IssueTracker\NotificationService;
 use rex;
 use rex_i18n;
+use rex_path;
 use rex_sql;
 
 /**
@@ -34,7 +35,7 @@ final class Mailer
             . ('' !== trim($round->description) ? '<p>' . nl2br(rex_escape(trim($round->description))) . '</p>' : '')
             . '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_howto')) . '</p>'
             . self::button($url, rex_i18n::msg('issue_tracker_review_mail_open'))
-            . '<p style="color:#666;font-size:12px;">' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_personal', null !== $round->expiresAt ? $round->expiresAt->format('d.m.Y') : date('d.m.Y', time() + 86400 * Links::DEFAULT_DAYS))) . '</p>';
+            . self::personal($participant, $round, Links::DEFAULT_DAYS);
         $ok = NotificationService::sendMail($participant->email, rex_i18n::rawMsg('issue_tracker_review_mail_invite_subject', $round->title), $body);
         if ($ok) {
             $participant->invitedAt = date('Y-m-d H:i:s');
@@ -46,7 +47,8 @@ final class Mailer
     /** Neuer öffentlicher Kommentar: beteiligte Gäste der Runde informieren (Verfasser, Kommentierende), nie den Absender */
     public static function commentAdded(Comment $comment, Issue $issue): void
     {
-        if ($comment->isInternal()) {
+        // interne Kommentare und Antworten darauf nie an Gäste
+        if ($comment->isInternal() || (null !== $comment->getParentCommentId() && (Comment::get((int) $comment->getParentCommentId())?->isInternal() ?? true))) {
             return;
         }
         $excerpt = mb_strlen($comment->getComment()) > 600 ? mb_substr($comment->getComment(), 0, 598) . ' …' : $comment->getComment();
@@ -82,15 +84,54 @@ final class Mailer
             if (null === $guest || !$guest->isGuest() || !$guest->isActive() || !$guest->notify || '' === $guest->email || $guest->roundId !== $round->id) {
                 continue;
             }
-            $pageUrl = (string) ($anchor['url'] ?? '');
-            if ('' === $pageUrl || !Issue::isValidAffectedUrl($pageUrl)) {
-                $pageUrl = $round->startUrl();
-            }
-            $url = Links::url($pageUrl, Links::create($guest, $round), $issue->getId());
+            $url = Links::url(self::pageUrl($anchor, $round), Links::create($guest, $round, Links::NOTIFY_DAYS), $issue->getId());
             NotificationService::sendMail($guest->email, $subject,
                 '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_hello', $guest->name ?: $guest->email)) . '</p>' . $html
-                . self::button($url, rex_i18n::msg('issue_tracker_review_mail_show')));
+                . self::button($url, rex_i18n::msg('issue_tracker_review_mail_show'))
+                . self::personal($guest, $round, Links::NOTIFY_DAYS));
         }
+    }
+
+    /**
+     * Seite, auf die der Link mit dem Schlüssel des Gasts führt. Nur Adressen dieser Website, die REDAXO selbst ausliefert
+     * (dort wird der Schlüssel eingelöst und aus der Adresse entfernt), sonst die Startseite der Runde. Mit https, wenn die
+     * Website https nutzt.
+     *
+     * @param array<string, mixed> $anchor
+     */
+    private static function pageUrl(array $anchor, Round $round): string
+    {
+        $pageUrl = (string) ($anchor['url'] ?? '');
+        if (!ReviewService::isOwnUrl($pageUrl)) {
+            // ältere Einträge können eine fremde Adresse enthalten: der Schlüssel des Gasts darf nicht dorthin
+            $pageUrl = (string) ($anchor['path'] ?? '');
+        }
+        if ('' === $pageUrl) {
+            return $round->startUrl();
+        }
+        // Verzeichnisse und Dateien im Webroot (Backend, Forum, Statistik, Medien …) liefert nicht REDAXO aus
+        $path = (string) parse_url(str_starts_with($pageUrl, '/') ? 'http://x' . $pageUrl : $pageUrl, PHP_URL_PATH);
+        $first = explode('/', trim(rawurldecode($path), '/'))[0];
+        if ('' !== $first && 'index.php' !== $first && (str_contains($first, '..') || file_exists(rex_path::frontend($first)))) {
+            return $round->startUrl();
+        }
+        $pageUrl = Issue::toAbsoluteUrl($pageUrl);
+        if (str_starts_with(strtolower((string) rex::getServer()), 'https://')) {
+            $pageUrl = (string) preg_replace('#^http://#i', 'https://', $pageUrl);
+        }
+        return $pageUrl;
+    }
+
+    /** Hinweis unter dem Knopf: Link ist persönlich, nie weitergeben; gültig bis … */
+    private static function personal(Participant $recipient, Round $round, int $days): string
+    {
+        $until = time() + 86400 * $days;
+        if (null !== $round->expiresAt) {
+            $until = min($until, $round->expiresAt->getTimestamp());
+        }
+        return '<div style="margin:0 0 20px;padding:12px 16px;border-radius:8px;background:#fff4e6;color:#5c3c00;font-size:14px;line-height:1.5;">'
+            . '<strong>&#9888; ' . rex_escape(rex_i18n::rawMsg('issue_tracker_review_mail_personal', $recipient->email)) . '</strong><br>'
+            . '<span style="font-size:13px;">' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_valid', date('d.m.Y', $until))) . '</span></div>';
     }
 
     private static function button(string $url, string $label): string

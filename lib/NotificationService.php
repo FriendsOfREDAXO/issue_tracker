@@ -46,7 +46,7 @@ class NotificationService
 
             foreach ($users as $user) {
                 $userId = (int) $user->getId();
-                if ($userId === $issue->getCreatedBy()) {
+                if ($userId === $issue->getCreatedBy() || !PermissionService::canViewFor($issue, $user)) {
                     continue;
                 }
 
@@ -70,7 +70,7 @@ class NotificationService
         }
 
         $assignedUser = rex_user::get($assignedUserId);
-        if (!$assignedUser || !$assignedUser->getValue('email')) {
+        if (!$assignedUser || !$assignedUser->getValue('email') || !PermissionService::canViewFor($issue, $assignedUser)) {
             return;
         }
 
@@ -102,7 +102,7 @@ class NotificationService
             return;
         }
 
-        $users = self::getInvolvedUsers($issue, 'email_on_comment', $comment->getCreatedBy());
+        $users = self::getInvolvedUsers($issue, 'email_on_comment', $comment->getCreatedBy(), $comment->isInternal());
         $creator = $comment->getCreator();
 
         foreach ($users as $user) {
@@ -160,6 +160,10 @@ class NotificationService
             return;
         }
 
+        if (!PermissionService::canViewFor($issue, $assignedUser)) {
+            return;
+        }
+
         $sql = rex_sql::factory();
         $sql->setQuery('
             SELECT * FROM ' . rex::getTable('issue_tracker_notifications') . '
@@ -200,8 +204,8 @@ class NotificationService
         }
 
         // Alle beteiligten User mit comment-Berechtigung holen (Status-Änderung ist im gleichen Schritt)
-        $usersFromComment = self::getInvolvedUsers($issue, 'email_on_comment', $comment->getCreatedBy());
-        $usersFromStatus = self::getInvolvedUsers($issue, 'email_on_status_change', $comment->getCreatedBy());
+        $usersFromComment = self::getInvolvedUsers($issue, 'email_on_comment', $comment->getCreatedBy(), $comment->isInternal());
+        $usersFromStatus = self::getInvolvedUsers($issue, 'email_on_status_change', $comment->getCreatedBy(), $comment->isInternal());
 
         // Vereinigung beider Listen (ohne Doppelungen)
         $userMap = [];
@@ -257,6 +261,14 @@ class NotificationService
             return;
         }
 
+        // Nur wer das Issue sehen darf (und bei internen Kommentaren interne Kommentare sehen darf)
+        if (!PermissionService::canViewFor($issue, $mentionedUser)) {
+            return;
+        }
+        if (null !== $commentId && (Comment::get($commentId)?->isInternal() ?? false) && !PermissionService::canViewInternalCommentsFor($mentionedUser)) {
+            return;
+        }
+
         // Nicht sich selbst benachrichtigen
         if ($mentionedUser->getId() === $mentioner->getId()) {
             return;
@@ -305,7 +317,7 @@ class NotificationService
 
         // Benachrichtige Ersteller des Duplikats
         $duplicateCreator = $duplicate->getCreator();
-        if ($duplicateCreator && $duplicateCreator->getValue('email')) {
+        if ($duplicateCreator && $duplicateCreator->getValue('email') && PermissionService::canViewFor($duplicate, $duplicateCreator) && PermissionService::canViewFor($original, $duplicateCreator)) {
             $subject = self::subject($duplicateCreator, 'issue_tracker_email_duplicate_marked_subject', $duplicate->getId());
             $message = MailSite::plain(self::text(
                 $duplicateCreator,
@@ -323,7 +335,8 @@ class NotificationService
 
         // Benachrichtige Ersteller des Originals
         $originalCreator = $original->getCreator();
-        if ($originalCreator && $originalCreator->getValue('email') && $originalCreator->getId() !== $duplicateCreator?->getId()) {
+        if ($originalCreator && $originalCreator->getValue('email') && $originalCreator->getId() !== $duplicateCreator?->getId()
+            && PermissionService::canViewFor($duplicate, $originalCreator) && PermissionService::canViewFor($original, $originalCreator)) {
             $subject = self::subject($originalCreator, 'issue_tracker_email_duplicate_found_subject', $original->getId());
             $message = MailSite::plain(self::text(
                 $originalCreator,
@@ -426,7 +439,7 @@ class NotificationService
      * @param int|null $excludeUserId User-ID die ausgeschlossen werden soll (z.B. der Agierende)
      * @return rex_user[]
      */
-    private static function getInvolvedUsers(Issue $issue, string $notificationType, ?int $excludeUserId = null): array
+    private static function getInvolvedUsers(Issue $issue, string $notificationType, ?int $excludeUserId = null, bool $internal = false): array
     {
         $involvedUserIds = [];
 
@@ -473,6 +486,11 @@ class NotificationService
         foreach ($involvedUserIds as $userId) {
             $user = rex_user::get($userId);
             if (!$user || !$user->getValue('email') || (int) $user->getValue('status') !== 1) {
+                continue;
+            }
+
+            // Nur wer das Issue (noch) sehen darf; interne Kommentare nur an Admins und Issue-Manager
+            if (!PermissionService::canViewFor($issue, $user) || ($internal && !PermissionService::canViewInternalCommentsFor($user))) {
                 continue;
             }
 
@@ -652,7 +670,7 @@ class NotificationService
 
         foreach ($userIds as $userId) {
             $user = rex_user::get($userId);
-            if (!$user || !$user->getValue('email') || $userId === $addedBy) {
+            if (!$user || !$user->getValue('email') || $userId === $addedBy || !PermissionService::canViewFor($issue, $user)) {
                 continue;
             }
 
@@ -1477,7 +1495,7 @@ class NotificationService
         }
 
         $assignedUser = rex_user::get($assignedUserId);
-        if (!$assignedUser || !$assignedUser->getValue('email')) {
+        if (!$assignedUser || !$assignedUser->getValue('email') || !PermissionService::canViewFor($issue, $assignedUser)) {
             return false;
         }
 
@@ -1571,7 +1589,7 @@ class NotificationService
             if ($id === $senderId || ('all' === $audience && !self::hasNotificationEnabled($id, 'email_on_new'))) {
                 continue;
             }
-            if ($issue->getIsPrivate() && !$user->isAdmin() && !$user->hasPerm('issue_tracker[issue_manager]') && !in_array($id, [$issue->getCreatedBy(), $issue->getAssignedUserId()], true)) {
+            if (!PermissionService::canViewFor($issue, $user)) {
                 continue;
             }
             $out[$id] = $user;

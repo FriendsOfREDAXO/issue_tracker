@@ -283,7 +283,8 @@ Eine Übersicht aller Tastenkürzel öffnet die Taste **?** oder das Zahnrad-Men
 - **Esc**: Menü oder Fenster schließen, sonst den Issue Tracker
 - **Strg/Cmd + S**: Formular speichern
 - **@-Erwähnungen**: Erwähnen Sie andere Benutzer mit @login.
-- **Dateianhänge**: Bilder, PDFs, Dokumente und mehr; Bilder und Videos öffnen in einer Lightbox.
+- **Dateianhänge**: Bilder (JPG, PNG, GIF, WebP, AVIF, SVG), PDF, EPS, Word, Excel, PowerPoint, MP4 und ZIP;
+  Bilder und Videos öffnen in einer Lightbox.
 
 ---
 

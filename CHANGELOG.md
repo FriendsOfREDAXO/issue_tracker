@@ -2,6 +2,29 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.12.0] – 2026-12-18
+
+### Geändert
+- **Review – Seitenadressen:** Anmerkungen speichern und verlinken ihre Adresse nur, wenn sie zu dieser Website gehört (Server oder YRewrite-Domain), sonst den Pfad. Der persönliche Link leitet nach dem Einlösen immer innerhalb der Website weiter. (@ynamite)
+- **Anhänge: nur gängige Dateitypen.** Erlaubt sind JPG, PNG, GIF, WebP, AVIF, SVG, PDF, EPS, Word, Excel und PowerPoint (`.docx`, `.xlsx`, `.pptx`), MP4 und ZIP. SVG-Dateien werden beim Hochladen mit dem Bereiniger des Medienpools bereinigt. Bilder, PDF und Videos öffnen im Browser, alles andere wird heruntergeladen.
+- **Private Projekte:** Ihre Themen sehen nur Mitglieder, Ersteller und Zuständige (und Admins) – in Liste, Zählern, Ansicht, CSV- und PDF-Export, Projektkarte und verknüpften Themen.
+- **Interne Kommentare** sehen nur Admins und Issue-Manager (Ansicht, Bearbeiten, Anhänge, E-Mails). Antworten auf einen internen Kommentar sind ebenfalls intern; interne Kommentare sind im Verlauf gekennzeichnet.
+- **E-Mails, Beobachter und Erwähnungen** gehen nur an Benutzer, die das Thema sehen dürfen – auch nach einer späteren Änderung (privat, Projekt). Gilt für neue Themen, Kommentare, Statuswechsel, Zuweisungen, Erinnerungen, erneutes Senden und Verknüpfungen.
+- **Darstellung von Beschreibungen und Kommentaren:** Bilder anderer Server erscheinen als Link, Inline-Styles werden entfernt, Texte von Review-Gästen ohne HTML. `#123` wird nur noch im Text verlinkt.
+- **Review:** Gäste sehen bei anderen Gästen nur den Namen (sonst „Gast“), bei Backend-Benutzern ohne Namen „Agentur“. Wieder öffnen durch eine Antwort nur bei eigenen Anmerkungen. Links in Gast-Mails führen nur auf Seiten der Website (mit https).
+- **Review – persönliche Links:** Pro Gast bleiben nur die drei neuesten Links (und der zuletzt benutzte) gültig. Links aus Benachrichtigungen gelten 7 Tage, Einladungen und kopierte Links weiter 30 Tage.
+- **Review – Anmeldung:** Wer im Backend angemeldet ist, bleibt beim Öffnen eines Gast-Links er selbst (kurzer Hinweis „Gast-Link nicht verwendet“); ein Gast-Cookie gilt dann nicht. Beim Wechsel zwischen zwei Gast-Links erscheint kurz mittig, als wer man jetzt angemeldet ist. Ein kleiner Kreis mit Initialen neben „Review“ und die erste Zeile im Menü nennen die eigene Anmeldung.
+- **Review – E-Mails an Gäste:** Unter dem Knopf steht ein deutlicher Hinweis, für welche Adresse die E-Mail bestimmt ist und dass der Link persönlich ist und nie weitergegeben werden darf (auch nicht durch Weiterleiten der E-Mail), mit Gültigkeitsdatum – in der Einladung und in jeder Benachrichtigung.
+- **Statistik-API:** Die letzten Themen enthalten keine privaten Themen und keine Themen privater Projekte.
+- **Gelöschte Themen** entfernen ihre Anhänge (Dateien) und Review-Anker.
+- **Sicherung:** enthält jetzt die Projekteinstellungen (privat, eigenes Postfach, Status, Farbe, Fälligkeit) und stellt sie wieder her.
+
+### Behoben
+- Bearbeiten eines privaten Themas ohne Admin-Recht setzte es auf „öffentlich“ zurück.
+- Beim Speichern wird das gewählte Projekt geprüft (nur Projekte mit Schreibrecht).
+- CSV-Export: Werte, die mit `=`, `+`, `-` oder `@` beginnen, werden nicht mehr als Formel ausgeführt.
+- Review-Leiste: Antworten wurden doppelt aufgeführt.
+
 ## [3.11.1] – 2026-12-17
 
 ### Geändert

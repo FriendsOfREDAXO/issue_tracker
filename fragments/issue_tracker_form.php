@@ -463,7 +463,7 @@ $tagApiUrl = PermissionService::canManageTags() ? rex_url::backendPage('issue_tr
     </details>
     <?php endif; ?>
 
-    <?php $comments = $issue->getComments(); ?>
+    <?php $comments = \FriendsOfREDAXO\IssueTracker\Comment::filterVisible($issue->getComments()); ?>
     <details class="it-disclosure">
         <summary><i class="rex-icon fa-comments-o" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_comments') ?> <span class="it-disclosure-count"><?= count($comments) ?></span></summary>
         <div class="it-disclosure-body">
@@ -480,7 +480,7 @@ $tagApiUrl = PermissionService::canManageTags() ? rex_url::backendPage('issue_tr
                             <?php endif; ?>
                             <span class="it-msg-date"><?= $comment->getCreatedAt() ? $comment->getCreatedAt()->format('d.m.Y H:i') : '' ?></span>
                         </div>
-                        <div class="it-rp-body"><?= rex_markdown::factory()->parse($comment->getComment()) ?></div>
+                        <div class="it-rp-body"><?= \FriendsOfREDAXO\IssueTracker\ContentRenderer::render($comment->getComment(), (int) $issue->getId(), (int) $comment->getId(), false, $comment->getGuestId() > 0) ?></div>
                     </article>
                 <?php endforeach; ?>
             <?php endif; ?>

@@ -21,6 +21,10 @@ final class Links
 {
     public const PARAM = 'it_review';
     public const DEFAULT_DAYS = 30;
+    /** Gültigkeit der Links in Benachrichtigungen (Antwort, Status) – Einladungen und kopierte Links: DEFAULT_DAYS */
+    public const NOTIFY_DAYS = 7;
+    /** Höchstens so viele gültige Links pro Teilnehmer; ältere werden beim Anlegen eines neuen gelöscht */
+    public const MAX_PER_PARTICIPANT = 3;
 
     public static function table(): string
     {
@@ -58,6 +62,7 @@ final class Links
             ->setValue('expires_at', date('Y-m-d H:i:s', $expires))
             ->insert();
         self::cleanup();
+        self::keepLatest($participant->id);
         return $token;
     }
 
@@ -136,6 +141,32 @@ final class Links
     public static function deleteForParticipant(int $participantId): void
     {
         rex_sql::factory()->setQuery('DELETE FROM ' . self::table() . ' WHERE participant_id = ?', [$participantId]);
+    }
+
+    /**
+     * Nur die neuesten MAX_PER_PARTICIPANT Links eines Teilnehmers (und der zuletzt benutzte) bleiben gültig –
+     * weitergeleitete ältere Mails öffnen nichts mehr.
+     */
+    private static function keepLatest(int $participantId): void
+    {
+        $keep = array_map('intval', array_column(rex_sql::factory()->getArray(
+            'SELECT id FROM ' . self::table() . ' WHERE participant_id = ? ORDER BY id DESC LIMIT ' . self::MAX_PER_PARTICIPANT,
+            [$participantId],
+        ), 'id'));
+        // den zuletzt benutzten Link behalten: an ihm hängt die laufende Sitzung (Cookie) des Gasts
+        $used = rex_sql::factory()->getArray(
+            'SELECT id FROM ' . self::table() . ' WHERE participant_id = ? AND last_used_at IS NOT NULL ORDER BY last_used_at DESC LIMIT 1',
+            [$participantId],
+        );
+        if ([] !== $used) {
+            $keep[] = (int) $used[0]['id'];
+        }
+        if ([] !== $keep) {
+            rex_sql::factory()->setQuery(
+                'DELETE FROM ' . self::table() . ' WHERE participant_id = ? AND id NOT IN (' . implode(',', $keep) . ')',
+                [$participantId],
+            );
+        }
     }
 
     private static function cleanup(): void

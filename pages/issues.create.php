@@ -61,7 +61,8 @@ if ($issueId > 0) {
         $isNew = false;
         
         // Berechtigungsprüfung: Admin, Issue-Manager oder Ersteller darf bearbeiten; Entwürfe nur Ersteller und Admins
-        if ((!$currentUser->isAdmin() && !$currentUser->hasPerm('issue_tracker[issue_manager]') && $issue->getCreatedBy() !== $currentUser->getId())
+        if (!\FriendsOfREDAXO\IssueTracker\PermissionService::canView($issue)
+            || (!$currentUser->isAdmin() && !$currentUser->hasPerm('issue_tracker[issue_manager]') && $issue->getCreatedBy() !== $currentUser->getId())
             || ($issue->isDraft() && !\FriendsOfREDAXO\IssueTracker\PermissionService::canEdit($issue))) {
             echo rex_view::error($package->i18n('issue_tracker_no_permission'));
             return;
@@ -140,7 +141,10 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
     }
     $issue->setAssignedAddon(rex_post('assigned_addon', 'string', null));
     $issue->setVersion(rex_post('version', 'string', null));
-    $issue->setIsPrivate(rex_post('is_private', 'int', 0) === 1);
+    // „Privat“ nur mit Recht ändern (der Schalter fehlt sonst im Formular – ohne diese Prüfung würde Speichern das Issue öffentlich machen)
+    if (\FriendsOfREDAXO\IssueTracker\PermissionService::canCreatePrivateIssues()) {
+        $issue->setIsPrivate(rex_post('is_private', 'int', 0) === 1);
+    }
 
     // Betroffene Seite: Artikel aus der Struktur (nur existierende) oder freie Adresse (http/https oder Pfad)
     $affectedArticleId = rex_post('article_id', 'int', 0);
@@ -182,8 +186,16 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
     $issue->setYformTables(array_filter($yformTables, fn($v) => $v !== ''));
     
     // Projekt-ID
+    // nur Projekte, in denen der Benutzer schreiben darf (oder das bisherige Projekt behalten)
     $projectId = rex_post('project_id', 'string', '');
-    $issue->setProjectId($projectId !== '' ? (int) $projectId : null);
+    $newProjectId = $projectId !== '' ? (int) $projectId : null;
+    if (null !== $newProjectId && $newProjectId !== $issue->getProjectId()) {
+        $newProject = Project::get($newProjectId);
+        if (null === $newProject || !$newProject->canWrite((int) $currentUser->getId())) {
+            $newProjectId = $issue->getProjectId();
+        }
+    }
+    $issue->setProjectId($newProjectId);
     
     // Due Date verarbeiten
     $dueDateInput = rex_post('due_date', 'string', '');
@@ -259,6 +271,11 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
                     
                     // Datei verschieben
                     if (move_uploaded_file($_FILES['attachments']['tmp_name'][$i], $targetPath)) {
+                        // SVG bereinigen; ungültige Dateien werden gelöscht
+                        if (!Attachment::sanitizeUpload($targetPath)) {
+                            $skippedFiles[] = (string) $_FILES['attachments']['name'][$i];
+                            continue;
+                        }
                         @chmod($targetPath, rex::getFilePerm());
                         
                         $uploadedFiles[] = [
@@ -319,7 +336,7 @@ if (!$isNew && rex_post('add_comment', 'int', 0) === 1 && \FriendsOfREDAXO\Issue
     $comment = new Comment();
     $comment->setIssueId($issue->getId());
     $comment->setComment(rex_post('comment', 'string', ''));
-    $comment->setIsInternal(rex_post('is_internal', 'bool', false));
+    $comment->setIsInternal(rex_post('is_internal', 'bool', false) && \FriendsOfREDAXO\IssueTracker\PermissionService::canCreateInternalComments());
     $comment->setCreatedBy($currentUser->getId());
     
     if ($comment->save()) {

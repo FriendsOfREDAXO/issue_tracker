@@ -62,6 +62,34 @@ class Comment
     }
 
     /**
+     * Nur Kommentare, die der Benutzer sehen darf: interne Kommentare (und Antworten darauf) nur für Admins und
+     * Issue-Manager.
+     *
+     * @param array<self> $comments
+     * @return list<self>
+     */
+    public static function filterVisible(array $comments, ?\rex_user $user = null): array
+    {
+        $user ??= \rex::getUser();
+        if (PermissionService::canViewInternalCommentsFor($user)) {
+            return array_values($comments);
+        }
+        $hidden = [];
+        foreach ($comments as $comment) {
+            if ($comment->isInternal()) {
+                $hidden[(int) $comment->getId()] = true;
+            }
+        }
+        return array_values(array_filter($comments, static function (self $comment) use ($hidden): bool {
+            if ($comment->isInternal()) {
+                return false;
+            }
+            $parentId = (int) ($comment->getParentCommentId() ?? 0);
+            return 0 === $parentId || (!isset($hidden[$parentId]) && !(self::get($parentId)?->isInternal() ?? false));
+        }));
+    }
+
+    /**
      * Erstellt einen Kommentar aus SQL-Daten
      */
     private static function fromSql(rex_sql $sql): self

@@ -21,6 +21,10 @@ class rex_effect_issue_attachment extends rex_effect_abstract
         
         $this->media->setSourcePath($filepath);
         $this->media->setFormat(strtolower(rex_file::extension($filename)));
+        // Alles außer Bildern, PDF und Video als Download (die Kopfzeilen landen mit im Cache des Media Managers)
+        if (!\FriendsOfREDAXO\IssueTracker\Attachment::isInlineSafe($filename)) {
+            $this->media->setHeader('Content-Disposition', 'attachment; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) . '"');
+        }
         
         // Bei Bildern: als Bild laden
         if ($this->media->getFormat() && in_array($this->media->getFormat(), ['jpg', 'jpeg', 'png', 'gif', 'webp'])) {

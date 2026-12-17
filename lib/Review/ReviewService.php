@@ -10,10 +10,12 @@ use FriendsOfREDAXO\IssueTracker\HistoryService;
 use FriendsOfREDAXO\IssueTracker\Issue;
 use FriendsOfREDAXO\IssueTracker\NotificationService;
 use rex;
+use rex_addon;
 use rex_article;
 use rex_i18n;
 use rex_path;
 use rex_sql;
+use rex_yrewrite;
 use RuntimeException;
 
 /**
@@ -31,11 +33,39 @@ final class ReviewService
      * Schlüssel einer Seite für den Vergleich: Pfad ohne Schrägstrich am Ende; ohne URL-Rewriting (index.php?article_id=…)
      * gehören article_id und clang dazu, andere Abfrage-Parameter nicht. Gleiche Regel in it-review.js (pageKey).
      */
+    /**
+     * Gehört die Adresse zu dieser Website (Pfad oder Domain von Server bzw. YRewrite)? Nur solche Adressen speichert und
+     * verlinkt das Review. Der Host der Anfrage zählt nicht, den bestimmt der Browser; deshalb auch nicht die
+     * YRewrite-Domain „default“, sie übernimmt ihn. Pfade mit „//“ oder „\\“ am Anfang lesen Browser als fremde Domain.
+     */
+    public static function isOwnUrl(string $url): bool
+    {
+        if ('' === $url || !Issue::isValidAffectedUrl($url) || str_contains($url, '\\')) {
+            return false;
+        }
+        if (str_starts_with($url, '/')) {
+            return true;
+        }
+        if (str_starts_with((string) parse_url($url, PHP_URL_PATH), '//')) {
+            return false;
+        }
+        $own = [rex::getServer()];
+        if (rex_addon::get('yrewrite')->isAvailable()) {
+            foreach (rex_yrewrite::getDomains() as $domain) {
+                if ('default' !== $domain->getName()) {
+                    $own[] = $domain->getUrl();
+                }
+            }
+        }
+        $host = static fn (string $u): string => strtolower((string) parse_url($u, PHP_URL_HOST));
+        return in_array($host($url), array_filter(array_map($host, $own)), true);
+    }
+
     public static function normalizePath(string $path): string
     {
         $query = (string) parse_url($path, PHP_URL_QUERY);
         $path = (string) parse_url($path, PHP_URL_PATH);
-        $path = '/' . ltrim(rawurldecode($path), '/');
+        $path = '/' . ltrim((string) preg_replace('/[\x00-\x1F\x7F]/', '', rawurldecode($path)), '/\\');
         $path = '/' !== $path ? rtrim($path, '/') : '/';
         parse_str($query, $params);
         $keep = [];
@@ -97,9 +127,9 @@ final class ReviewService
         if (null !== $article) {
             $issue->setAffectedArticle($article->getId(), $article->getClangId());
         }
-        // Nur http(s)-Adressen oder Pfade speichern (keine javascript:/data:-Adressen aus dem Browser)
+        // Nur Adressen dieser Website speichern (keine fremden Domains, keine javascript:/data:-Adressen aus dem Browser)
         $url = trim((string) ($data['url'] ?? ''));
-        if (!Issue::isValidAffectedUrl($url)) {
+        if (!self::isOwnUrl($url)) {
             $url = '';
         }
         if ('' !== $url) {
@@ -169,7 +199,7 @@ final class ReviewService
         $comment->setGuestId($reviewer->guest->id ?? 0);
         $comment->save();
         // Gast antwortet auf eine erledigte Anmerkung → wieder öffnen, damit es nicht untergeht
-        if (in_array($issue->getStatus(), ['closed', 'rejected'], true) && $reviewer->isGuest()) {
+        if (in_array($issue->getStatus(), ['closed', 'rejected'], true) && $reviewer->isGuest() && $issue->getGuestId() === $reviewer->guest?->id) {
             $old = $issue->getStatus();
             $issue->setStatus('open');
             $issue->save();
@@ -232,10 +262,10 @@ final class ReviewService
                 'status' => $status,
                 'statusLabel' => $statuses[$status] ?? $status,
                 'done' => in_array($status, ['closed', 'rejected'], true),
-                'author' => $issue->getAuthorName('?'),
+                'author' => self::authorFor($reviewer, (int) $row['created_by'], (int) $row['guest_id'], $issue->getAuthorName('?')),
                 'own' => self::isOwn($reviewer, (int) $row['created_by'], (int) $row['guest_id']),
                 'created' => self::date((string) $row['issue_created']),
-                'page' => ['path' => (string) $row['path'], 'url' => Issue::isValidAffectedUrl((string) ($row['url'] ?? '')) ? (string) ($row['url'] ?? '') : '', 'title' => (string) ($row['page_title'] ?? '')],
+                'page' => ['path' => (string) $row['path'], 'url' => self::isOwnUrl((string) ($row['url'] ?? '')) ? (string) $row['url'] : '', 'title' => (string) ($row['page_title'] ?? '')],
                 'anchor' => [
                     'slice' => $sliceId,
                     'selector' => (string) ($row['selector'] ?? ''),
@@ -258,24 +288,40 @@ final class ReviewService
     private static function publicComments(Reviewer $reviewer, Issue $issue): array
     {
         $list = [];
-        foreach (Comment::getByIssue($issue->getId()) as $comment) {
-            foreach (array_merge([$comment], $comment->getReplies()) as $c) {
-                if ($c->isInternal()) {
-                    continue;
-                }
-                $list[] = [
-                    'id' => $c->getId(),
-                    'parent' => (int) ($c->getParentCommentId() ?? 0),
-                    'author' => $c->getAuthorName('?'),
-                    'agency' => 0 === $c->getGuestId(),
-                    'own' => self::isOwn($reviewer, $c->getCreatedBy(), $c->getGuestId()),
-                    'text' => $c->getComment(),
-                    'created' => self::date($c->getCreatedAt()?->format('Y-m-d H:i:s') ?? ''),
-                    'solution' => $c->isSolution(),
-                ];
-            }
+        // getByIssue enthält auch die Antworten; interne Kommentare und Antworten darauf nie (auch nicht für Backend-Benutzer
+        // in der Leiste – sie ist für Gäste gedacht)
+        foreach (Comment::filterVisible(Comment::getByIssue($issue->getId()), null) as $c) {
+            $list[] = [
+                'id' => $c->getId(),
+                'parent' => (int) ($c->getParentCommentId() ?? 0),
+                'author' => self::authorFor($reviewer, $c->getCreatedBy(), $c->getGuestId(), $c->getAuthorName('?')),
+                'agency' => 0 === $c->getGuestId(),
+                'own' => self::isOwn($reviewer, $c->getCreatedBy(), $c->getGuestId()),
+                'text' => $c->getComment(),
+                'created' => self::date($c->getCreatedAt()?->format('Y-m-d H:i:s') ?? ''),
+                'solution' => $c->isSolution(),
+            ];
         }
         return $list;
+    }
+
+    /**
+     * Name des Verfassers für die Leiste. Gäste sehen keine E-Mail-Adressen anderer Gäste und keine Logins:
+     * Gäste ohne Namen heißen „Gast“, Backend-Benutzer ohne Namen „Agentur“.
+     */
+    private static function authorFor(Reviewer $reviewer, int $createdBy, int $guestId, string $default): string
+    {
+        if (!$reviewer->isGuest() || ($guestId > 0 && $guestId === $reviewer->guest?->id)) {
+            return $default;
+        }
+        if ($guestId > 0) {
+            $name = trim((string) (Participant::get($guestId)->name ?? ''));
+            $guest = rex_i18n::msg('issue_tracker_review_guest');
+            return '' !== $name ? $name . ' (' . $guest . ')' : $guest;
+        }
+        $user = \rex_user::get($createdBy);
+        $name = null !== $user ? trim((string) $user->getValue('name')) : '';
+        return '' !== $name ? $name : rex_i18n::msg('issue_tracker_review_js_agency');
     }
 
     private static function isOwn(Reviewer $reviewer, int $createdBy, int $guestId): bool

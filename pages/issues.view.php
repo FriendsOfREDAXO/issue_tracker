@@ -309,7 +309,14 @@ if (rex_post('add_comment', 'int', 0) === 1) {
         $comment->setComment($commentText);
         
         if ($parentCommentId > 0) {
-            $comment->setParentCommentId($parentCommentId);
+            $parentComment = Comment::get($parentCommentId);
+            // Antwort nur auf Kommentare desselben Issues; Antworten auf interne Kommentare bleiben intern
+            if (null !== $parentComment && $parentComment->getIssueId() === $issue->getId()) {
+                $comment->setParentCommentId($parentCommentId);
+                if ($parentComment->isInternal()) {
+                    $comment->setIsInternal(true);
+                }
+            }
         }
         
         if ($comment->save()) {
@@ -336,6 +343,11 @@ if (rex_post('add_comment', 'int', 0) === 1) {
                         
                         // Datei verschieben
                         if (move_uploaded_file($_FILES['comment_attachments']['tmp_name'][$i], $targetPath)) {
+                            // SVG bereinigen; ungültige Dateien werden gelöscht
+                            if (!Attachment::sanitizeUpload($targetPath)) {
+                                $skippedFiles[] = (string) $_FILES['comment_attachments']['name'][$i];
+                                continue;
+                            }
                             @chmod($targetPath, rex::getFilePerm());
                             
                             // Attachment erstellen
@@ -376,14 +388,11 @@ if (rex_post('add_comment', 'int', 0) === 1) {
                     if ($mentionedUserSql->getRows() > 0) {
                         $mentionedUserId = (int) $mentionedUserSql->getValue('id');
                         $mentionedUser = rex_user::get($mentionedUserId);
-                        // Permission-Check: Nur erwähnen wenn User das private Issue sehen darf
-                        if ($issue->getIsPrivate()) {
-                            $mentionedCanView = $mentionedUserId === $issue->getCreatedBy()
-                                || $mentionedUserId === $issue->getAssignedUserId()
-                                || ($mentionedUser !== null && ($mentionedUser->isAdmin() || $mentionedUser->hasPerm('issue_tracker[manager]')));
-                            if (!$mentionedCanView) {
-                                continue;
-                            }
+                        // Nur erwähnen, wer das Issue sehen darf (privat, private Projekte, Issue-Tracker-Recht)
+                        // und bei internen Kommentaren auch interne Kommentare sehen darf
+                        if (null === $mentionedUser || !PermissionService::canViewFor($issue, $mentionedUser)
+                            || ($comment->isInternal() && !PermissionService::canViewInternalCommentsFor($mentionedUser))) {
+                            continue;
                         }
                         // Mention speichern
                         $mentionSql = rex_sql::factory();
@@ -605,7 +614,12 @@ if (rex_post('add_watchers', 'int', 0) === 1) {
         $addedUserIds = [];
         foreach ($watcherUserIds as $wuid) {
             $wuid = (int) $wuid;
-            if ($wuid > 0 && NotificationService::addWatcher($issue->getId(), $wuid, PermissionService::getUserId())) {
+            // nur Benutzer, die das Issue sehen dürfen
+            $watcherUser = $wuid > 0 ? rex_user::get($wuid) : null;
+            if (null === $watcherUser || !PermissionService::canViewFor($issue, $watcherUser)) {
+                continue;
+            }
+            if (NotificationService::addWatcher($issue->getId(), $wuid, PermissionService::getUserId())) {
                 $addedUserIds[] = $wuid;
             }
         }
@@ -674,7 +688,7 @@ $prioritiesSql->setQuery('SELECT setting_value FROM ' . rex::getTable('issue_tra
 $priorities = $prioritiesSql->getRows() > 0 ? json_decode($prioritiesSql->getValue('setting_value'), true) : [];
 
 // Kommentare laden
-$comments = Comment::getByIssue($issue->getId());
+$comments = Comment::filterVisible(Comment::getByIssue($issue->getId()));
 
 // Attachments laden
 $attachments = Attachment::getByIssue($issue->getId());

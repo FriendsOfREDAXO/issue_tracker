@@ -182,7 +182,8 @@ class rex_api_issue_tracker_stats extends rex_api_function
         $sql->setQuery('
             SELECT id, title, status, priority, created_at
             FROM ' . rex::getTable('issue_tracker_issues') . '
-            WHERE is_draft = 0
+            WHERE is_draft = 0 AND is_private = 0
+            AND (project_id IS NULL OR project_id NOT IN (SELECT id FROM ' . rex::getTable('issue_tracker_projects') . ' WHERE is_private = 1))
             ORDER BY created_at DESC
             LIMIT 5
         ');

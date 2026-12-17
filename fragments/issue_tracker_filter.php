@@ -60,7 +60,7 @@ $users = $this->getVar('users', []);
 
 // Zählwerte (sichtbare Themen; aktive = nicht erledigt, wie die Standardliste)
 $t = static fn (string $n): string => rex::getTable('issue_tracker_' . $n);
-$vis = (PermissionService::isAdmin() ? '1=1' : '(i.is_private = 0 OR i.created_by = ' . $userId . ')') . ' AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('i', $userId);
+$vis = PermissionService::accessCondition('i') . ' AND ' . \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('i', $userId);
 $active = "i.status != 'closed'";
 // Projekte mit eigenem Postfach zählen nur in ihrem Ordner; „Neu“ = seit dem letzten Öffnen
 $sep = Project::ownInboxCondition('i');

@@ -75,6 +75,12 @@
     var T = C.t || {};
     var STORE = 'it-review:';
 
+    // zwei Buchstaben für den Kreis „Angemeldet als …“ (Name, sonst Anfang der E-Mail-Adresse)
+    function initials(name) {
+        var parts = String(name || '?').replace(/@.*$/, '').split(/[\s._-]+/).filter(Boolean);
+        var s = parts.length > 1 ? parts[0].charAt(0) + parts[parts.length - 1].charAt(0) : (parts[0] || '?').slice(0, 2);
+        return s.toUpperCase();
+    }
     function t(key, a) {
         var s = T[key] || key;
         return a === undefined ? s : s.replace('{0}', a);
@@ -141,9 +147,10 @@
         return normPath(loc.pathname) + (keep.length ? '?' + keep.join('&') : '');
     }
     // Ziel einer Anmerkung auf einer anderen Seite: gespeicherte Adresse nur, wenn sie http(s) auf derselben Website ist,
-    // sonst der Pfad (ältere Einträge können beliebige Adressen enthalten, z. B. javascript:)
+    // sonst der Pfad (ältere Einträge können beliebige Adressen enthalten, z. B. javascript:). Steuerzeichen raus: Der Browser
+    // entfernt Tabulatoren, aus „/<Tab>/fremd.example“ würde sonst „//fremd.example“.
     function pageHref(page) {
-        var path = '/' + String(page.path || '/').replace(/^[\/\\]+/, '');
+        var path = '/' + String(page.path || '/').replace(/[\u0000-\u001F\u007F]/g, '').replace(/^[\/\\]+/, '');
         if (page.url) {
             try {
                 var u = new URL(page.url, location.href);
@@ -330,6 +337,7 @@
         this.countEl = h('span', { class: 'count', text: '0' });
         this.pickBtn = h('button', { type: 'button', class: 'btn', 'aria-pressed': 'false', onclick: function () { self.togglePick(); } }, [icon('target'), h('span', { class: 'lbl', text: t('pick') })]);
         var menuBtn = h('button', { type: 'button', class: 'icon-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', title: '…', 'aria-label': t('bar_label') }, [icon('more')]);
+        var who = String(C.me && C.me.name || '');
         var menuItems = [
             h('button', { type: 'button', role: 'menuitem', text: t('dock_top'), onclick: function () { self.dock('top'); } }),
             h('button', { type: 'button', role: 'menuitem', text: t('dock_bottom'), onclick: function () { self.dock('bottom'); } }),
@@ -342,7 +350,7 @@
                 location.replace(location.href.replace(/#.*$/, ''));
             }).catch(function (err) { self.say(err.message); });
         } }));
-        var menu = h('div', { class: 'menu', role: 'menu', hidden: true }, menuItems);
+        var menu = h('div', { class: 'menu', role: 'menu', hidden: true }, [h('div', { class: 'who', text: t('signed_in', who) })].concat(menuItems));
         menuBtn.addEventListener('click', function () {
             var open = menu.hidden;
             menu.hidden = !open;
@@ -363,6 +371,7 @@
         ]);
         var bar = h('div', { class: 'bar', role: 'toolbar', 'aria-label': t('bar_label') }, [
             grip,
+            h('span', { class: 'avatar', title: t('signed_in', who), 'aria-label': t('signed_in', who), role: 'img', text: initials(who) }),
             h('span', { class: 'title' }, [h('strong', { text: 'Review' }), C.rounds.length === 1 ? h('span', { class: 'sub', text: C.rounds[0].title }) : null]),
             round,
             h('button', { type: 'button', class: 'btn', onclick: function () { self.compose(null); } }, [icon('comment'), h('span', { class: 'lbl', text: t('comment_page') })]),
@@ -371,6 +380,17 @@
             h('div', { class: 'more' }, [menuBtn, menu]),
             this.hint
         ]);
+        // einmaliger Hinweis nach dem Einlösen eines Links (Cookie vom Server, wird hier gelesen und gelöscht)
+        var notice = (document.cookie.match(/(?:^|;\s*)it_review_notice=([a-z]+)/) || [])[1];
+        if (notice) {
+            document.cookie = 'it_review_notice=; Max-Age=0; Path=/; SameSite=Lax';
+            var text = notice === 'backend' ? t('link_ignored') : t('switched', who);
+            // mittig auf dem Bildschirm, blendet sich selbst aus (CSS-Animation)
+            var note = h('div', { class: 'note', role: 'status', text: text });
+            note.addEventListener('animationend', function () { note.remove(); });
+            // erst nach dem Einfügen der Leiste (und ihrer Stile) in den Shadow-Root – nicht in die Leiste (transform)
+            setTimeout(function () { (bar.parentNode || bar).appendChild(note); }, 400);
+        }
         this.dragging(grip, bar);
         return bar;
     };

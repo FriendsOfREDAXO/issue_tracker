@@ -57,10 +57,8 @@ if ($search) {
     $where[] = '(title LIKE ' . $search . ' OR description LIKE ' . $search . ')';
 }
 
-// wie PermissionService::canView(): private Themen nur für Admins/Manager, Ersteller und Zugewiesene
-if (!\FriendsOfREDAXO\IssueTracker\PermissionService::isAdminOrManager()) {
-    $where[] = '(i.is_private = 0 OR i.created_by = ' . (int) $userId . ' OR i.assigned_user_id = ' . (int) $userId . ')';
-}
+// Sichtbarkeit wie PermissionService::canView(): private Issues und private Projekte
+$where[] = \FriendsOfREDAXO\IssueTracker\PermissionService::accessCondition('i');
 // Entwürfe nur für den Ersteller
 $where[] = \FriendsOfREDAXO\IssueTracker\Issue::draftCondition('i', (int) $userId);
 
