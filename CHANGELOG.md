@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [Unveröffentlicht]
+
+### Behoben
+- **Deinstallation:** `uninstall.php` entfernt jetzt auch die Tabellen für Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung. Sie blieben bisher in der Datenbank stehen.
+
 ## [3.10.0] – 2026-12-15
 
 ### Neu

@@ -23,6 +23,11 @@ foreach (['review_hits', 'review_anchors', 'review_links', 'review_participants'
 // Inhalts-Cache enthält Abfragen der Review-Leiste (Slice-Marker) – neu erzeugen lassen
 rex_delete_cache();
 
+// Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung
+foreach (['watchers', 'reminders', 'mentions', 'time_entries'] as $itTable) {
+    rex_sql_table::get(rex::getTable('issue_tracker_' . $itTable))->drop();
+}
+
 // Projekt-Mitglieder (FK auf projects)
 rex_sql_table::get(rex::getTable('issue_tracker_project_users'))->drop();
 
