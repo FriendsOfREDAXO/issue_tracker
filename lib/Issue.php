@@ -307,6 +307,11 @@ class Issue
         }
 
         Announcement::deleteByIssue($this->id);
+        // Anhänge (auch die der Kommentare) mit Dateien und Review-Anker mit löschen – sonst blieben Dateien liegen
+        foreach (rex_sql::factory()->getArray('SELECT id FROM ' . rex::getTable('issue_tracker_attachments') . ' WHERE issue_id = ?', [$this->id]) as $row) {
+            Attachment::get((int) $row['id'])?->delete();
+        }
+        rex_sql::factory()->setQuery('DELETE FROM ' . rex::getTable('issue_tracker_review_anchors') . ' WHERE issue_id = ?', [$this->id]);
         $sql = rex_sql::factory();
         $sql->setQuery('DELETE FROM ' . rex::getTable('issue_tracker_issues') . ' WHERE id = ?', [$this->id]);
 

@@ -134,8 +134,9 @@ Erledigen und Löschen in der Symbolleiste. Checklisten lassen sich direkt abhak
 - **Verwandte Themen** und **Duplikate** verknüpfen
 - **Hinweis nach dem Login** (Admins und Issue-Manager): Titel, Text und optionales Enddatum; alle Backend-Benutzer oder nur
   bestimmte Rollen sehen ihn einmal in einem Fenster, am Thema steht, wie viele ihn gesehen haben
-- **Anhänge**: Bilder, Videos, Dokumente, Druckdaten (`.indd`, `.eps`), Archive – mit Lightbox; nur für angemeldete
-  Benutzer abrufbar, die das Thema sehen dürfen
+- **Anhänge**: gängige Dateitypen – Bilder (JPG, PNG, GIF, WebP, AVIF, SVG), PDF, EPS, Word, Excel, PowerPoint
+  (`.docx`, `.xlsx`, `.pptx`), MP4 und ZIP; SVG-Dateien werden beim Hochladen bereinigt. Mit Lightbox; nur für
+  angemeldete Benutzer abrufbar, die das Thema sehen dürfen
 
 ### Neues Thema
 

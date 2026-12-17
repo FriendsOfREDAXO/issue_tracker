@@ -140,33 +140,82 @@ class PermissionService
 
     /**
      * Prüft ob der aktuelle Benutzer ein Issue sehen darf
-     * 
+     *
      * @param Issue $issue Das zu prüfende Issue
      */
     public static function canView(Issue $issue): bool
     {
-        // Entwurf: nur Ersteller und Admins
-        if ($issue->isDraft()) {
-            return self::isAdmin() || ($issue->getCreatedBy() > 0 && $issue->getCreatedBy() === self::getUserId());
-        }
+        return self::canViewFor($issue, self::getUser());
+    }
 
-        // Nicht-private Issues sind für alle sichtbar
-        if (!$issue->getIsPrivate()) {
-            return true;
-        }
-        
-        // Private Issues nur für Admins, Manager, Ersteller oder Zugewiesene
-        if (self::isAdminOrManager()) {
-            return true;
-        }
-        
-        $user = self::getUser();
-        if ($user === null) {
+    /**
+     * Darf ein bestimmter Benutzer das Issue sehen? Gleiche Regeln wie die Liste (accessCondition), für Ansicht,
+     * Anhänge und jeden Mail-Empfänger:
+     *  - Issue-Tracker-Recht nötig (Admins immer)
+     *  - Entwurf: nur Ersteller (und Admins)
+     *  - privates Issue: Admins, Issue-Manager, Ersteller, Zuständige
+     *  - Issue in einem privaten Projekt: Admins, Projektmitglieder, Ersteller, Zuständige
+     */
+    public static function canViewFor(Issue $issue, ?rex_user $user): bool
+    {
+        if (null === $user) {
             return false;
         }
-        
+        if ($user->isAdmin()) {
+            return true;
+        }
+        if (!self::hasTrackerAccess($user)) {
+            return false;
+        }
         $userId = (int) $user->getId();
-        return $issue->getCreatedBy() === $userId || $issue->getAssignedUserId() === $userId;
+        $involved = ($issue->getCreatedBy() > 0 && $issue->getCreatedBy() === $userId) || $issue->getAssignedUserId() === $userId;
+
+        if ($issue->isDraft()) {
+            return $issue->getCreatedBy() > 0 && $issue->getCreatedBy() === $userId;
+        }
+        if ($issue->getIsPrivate() && !$involved && !$user->hasPerm('issue_tracker[issue_manager]')) {
+            return false;
+        }
+        $projectId = (int) $issue->getProjectId();
+        if ($projectId > 0 && !$involved) {
+            $project = Project::get($projectId);
+            if (null !== $project && $project->getIsPrivate() && !$project->isMember($userId)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Hat der Benutzer überhaupt Zugang zum Issue Tracker? */
+    public static function hasTrackerAccess(rex_user $user): bool
+    {
+        return $user->isAdmin()
+            || $user->hasPerm('issue_tracker[]')
+            || $user->hasPerm('issue_tracker[issuer]')
+            || $user->hasPerm('issue_tracker[issue_manager]');
+    }
+
+    /**
+     * SQL-Bedingung: Issues, die der Benutzer sehen darf (privat und private Projekte; Entwürfe regelt draftCondition).
+     * Ohne Benutzer: nichts.
+     */
+    public static function accessCondition(string $alias = 'i', ?rex_user $user = null): string
+    {
+        $user ??= self::getUser();
+        if (null === $user) {
+            return '0 = 1';
+        }
+        if ($user->isAdmin()) {
+            return '1 = 1';
+        }
+        $a = '' !== $alias ? $alias . '.' : '';
+        $uid = (int) $user->getId();
+        $involved = $a . 'created_by = ' . $uid . ' OR ' . $a . 'assigned_user_id = ' . $uid;
+        $private = $user->hasPerm('issue_tracker[issue_manager]') ? '1 = 1' : '(' . $a . 'is_private = 0 OR ' . $involved . ')';
+        $project = '(' . $a . 'project_id IS NULL OR ' . $involved . ' OR ' . $a . 'project_id NOT IN ('
+            . 'SELECT p.id FROM ' . rex::getTable('issue_tracker_projects') . ' p WHERE p.is_private = 1 AND p.id NOT IN ('
+            . 'SELECT pu.project_id FROM ' . rex::getTable('issue_tracker_project_users') . ' pu WHERE pu.user_id = ' . $uid . ')))';
+        return '(' . $private . ' AND ' . $project . ')';
     }
 
     /**
@@ -280,7 +329,13 @@ class PermissionService
      */
     public static function canViewInternalComments(): bool
     {
-        return self::isAdminOrManager();
+        return self::canViewInternalCommentsFor(self::getUser());
+    }
+
+    /** Darf ein bestimmter Benutzer interne Kommentare sehen (Anzeige, Mails, Anhänge)? */
+    public static function canViewInternalCommentsFor(?rex_user $user): bool
+    {
+        return null !== $user && ($user->isAdmin() || $user->hasPerm('issue_tracker[issue_manager]'));
     }
 
     /**

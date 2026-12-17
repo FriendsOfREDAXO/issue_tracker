@@ -199,7 +199,7 @@ final class ReviewService
         $comment->setGuestId($reviewer->guest->id ?? 0);
         $comment->save();
         // Gast antwortet auf eine erledigte Anmerkung → wieder öffnen, damit es nicht untergeht
-        if (in_array($issue->getStatus(), ['closed', 'rejected'], true) && $reviewer->isGuest()) {
+        if (in_array($issue->getStatus(), ['closed', 'rejected'], true) && $reviewer->isGuest() && $issue->getGuestId() === $reviewer->guest?->id) {
             $old = $issue->getStatus();
             $issue->setStatus('open');
             $issue->save();
@@ -262,7 +262,7 @@ final class ReviewService
                 'status' => $status,
                 'statusLabel' => $statuses[$status] ?? $status,
                 'done' => in_array($status, ['closed', 'rejected'], true),
-                'author' => $issue->getAuthorName('?'),
+                'author' => self::authorFor($reviewer, (int) $row['created_by'], (int) $row['guest_id'], $issue->getAuthorName('?')),
                 'own' => self::isOwn($reviewer, (int) $row['created_by'], (int) $row['guest_id']),
                 'created' => self::date((string) $row['issue_created']),
                 'page' => ['path' => (string) $row['path'], 'url' => self::isOwnUrl((string) ($row['url'] ?? '')) ? (string) $row['url'] : '', 'title' => (string) ($row['page_title'] ?? '')],
@@ -288,24 +288,40 @@ final class ReviewService
     private static function publicComments(Reviewer $reviewer, Issue $issue): array
     {
         $list = [];
-        foreach (Comment::getByIssue($issue->getId()) as $comment) {
-            foreach (array_merge([$comment], $comment->getReplies()) as $c) {
-                if ($c->isInternal()) {
-                    continue;
-                }
-                $list[] = [
-                    'id' => $c->getId(),
-                    'parent' => (int) ($c->getParentCommentId() ?? 0),
-                    'author' => $c->getAuthorName('?'),
-                    'agency' => 0 === $c->getGuestId(),
-                    'own' => self::isOwn($reviewer, $c->getCreatedBy(), $c->getGuestId()),
-                    'text' => $c->getComment(),
-                    'created' => self::date($c->getCreatedAt()?->format('Y-m-d H:i:s') ?? ''),
-                    'solution' => $c->isSolution(),
-                ];
-            }
+        // getByIssue enthält auch die Antworten; interne Kommentare und Antworten darauf nie (auch nicht für Backend-Benutzer
+        // in der Leiste – sie ist für Gäste gedacht)
+        foreach (Comment::filterVisible(Comment::getByIssue($issue->getId()), null) as $c) {
+            $list[] = [
+                'id' => $c->getId(),
+                'parent' => (int) ($c->getParentCommentId() ?? 0),
+                'author' => self::authorFor($reviewer, $c->getCreatedBy(), $c->getGuestId(), $c->getAuthorName('?')),
+                'agency' => 0 === $c->getGuestId(),
+                'own' => self::isOwn($reviewer, $c->getCreatedBy(), $c->getGuestId()),
+                'text' => $c->getComment(),
+                'created' => self::date($c->getCreatedAt()?->format('Y-m-d H:i:s') ?? ''),
+                'solution' => $c->isSolution(),
+            ];
         }
         return $list;
+    }
+
+    /**
+     * Name des Verfassers für die Leiste. Gäste sehen keine E-Mail-Adressen anderer Gäste und keine Logins:
+     * Gäste ohne Namen heißen „Gast“, Backend-Benutzer ohne Namen „Agentur“.
+     */
+    private static function authorFor(Reviewer $reviewer, int $createdBy, int $guestId, string $default): string
+    {
+        if (!$reviewer->isGuest() || ($guestId > 0 && $guestId === $reviewer->guest?->id)) {
+            return $default;
+        }
+        if ($guestId > 0) {
+            $name = trim((string) (Participant::get($guestId)->name ?? ''));
+            $guest = rex_i18n::msg('issue_tracker_review_guest');
+            return '' !== $name ? $name . ' (' . $guest . ')' : $guest;
+        }
+        $user = \rex_user::get($createdBy);
+        $name = null !== $user ? trim((string) $user->getValue('name')) : '';
+        return '' !== $name ? $name : rex_i18n::msg('issue_tracker_review_js_agency');
     }
 
     private static function isOwn(Reviewer $reviewer, int $createdBy, int $guestId): bool

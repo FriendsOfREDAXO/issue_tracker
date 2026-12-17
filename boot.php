@@ -22,6 +22,18 @@ if (rex_addon::get('media_manager')->isAvailable()) {
             rex_response::sendContent('Forbidden');
             exit;
         }
+        // Hochgeladene Dateien nie als aktive Inhalte im Backend-Ursprung ausführen: keine Skripte (Sandbox), kein
+        // Erraten des Typs (Download statt Anzeige setzt der Effekt rex_effect_issue_attachment)
+        $file = rex_media_manager::getMediaFile();
+        $headers = ['X-Content-Type-Options' => 'nosniff'];
+        if ('pdf' !== strtolower(pathinfo($file, PATHINFO_EXTENSION))) {
+            // (Chrome zeigt PDFs in einer Sandbox nicht an; sein PDF-Betrachter führt keine Skripte im Backend-Ursprung aus)
+            $headers['Content-Security-Policy'] = "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'";
+        }
+        foreach ($headers as $name => $value) {
+            header($name . ': ' . $value);
+            rex_response::setHeader($name, $value);
+        }
     });
 }
 

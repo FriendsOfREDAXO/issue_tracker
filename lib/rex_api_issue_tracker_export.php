@@ -184,9 +184,7 @@ class rex_api_issue_tracker_export extends rex_api_function
         
         // Sichtbarkeits-Filter (private Issues)
         // wie PermissionService::canView(): private Themen nur für Admins/Manager, Ersteller und Zugewiesene
-        if (!PermissionService::isAdminOrManager()) {
-            $where[] = '(i.is_private = 0 OR i.created_by = ' . (int) $userId . ' OR i.assigned_user_id = ' . (int) $userId . ')';
-        }
+        $where[] = PermissionService::accessCondition('i');
         // Entwürfe nur für den Ersteller
         $where[] = Issue::draftCondition('i', (int) $userId);
         
@@ -212,6 +210,10 @@ class rex_api_issue_tracker_export extends rex_api_function
 
     private function escapeCsv(string $value): string
     {
+        // Formeln entschärfen (Excel/LibreOffice würden =, +, -, @ am Anfang ausführen)
+        if ('' !== $value && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            $value = "'" . $value;
+        }
         if (strpos($value, ',') !== false || strpos($value, '"') !== false || strpos($value, "\n") !== false) {
             return '"' . str_replace('"', '""', $value) . '"';
         }

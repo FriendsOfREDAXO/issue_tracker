@@ -73,7 +73,7 @@ $attachmentCounts = [];
 $ids = array_map(static fn ($i) => (int) $i->getId(), $issues);
 if ($ids !== []) {
     $in = implode(',', $ids);
-    foreach (rex_sql::factory()->getArray('SELECT issue_id, COUNT(*) c FROM ' . rex::getTable('issue_tracker_comments') . " WHERE issue_id IN ($in) GROUP BY issue_id") as $r) {
+    foreach (rex_sql::factory()->getArray('SELECT issue_id, COUNT(*) c FROM ' . rex::getTable('issue_tracker_comments') . " WHERE issue_id IN ($in)" . (\FriendsOfREDAXO\IssueTracker\PermissionService::canViewInternalComments() ? '' : ' AND is_internal = 0') . ' GROUP BY issue_id') as $r) {
         $commentCounts[(int) $r['issue_id']] = (int) $r['c'];
     }
     foreach (rex_sql::factory()->getArray('SELECT issue_id, COUNT(*) c FROM ' . rex::getTable('issue_tracker_attachments') . " WHERE issue_id IN ($in) GROUP BY issue_id") as $r) {

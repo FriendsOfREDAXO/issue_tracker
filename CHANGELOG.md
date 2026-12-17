@@ -7,6 +7,23 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 ### Sicherheit
 - **Review: nur Adressen der eigenen Website.** Eine Anmerkung speichert und verlinkt ihre Seitenadresse nur noch, wenn sie zu dieser Website gehört (Server oder YRewrite-Domain), sonst gilt der Pfad. Bisher konnte ein Gast eine fremde Adresse speichern; die Mail an andere Gäste hätte deren persönlichen Schlüssel dorthin geschickt. Pfade verlieren außerdem Steuerzeichen, und der persönliche Link leitet nur noch innerhalb der Website weiter, damit nichts auf eine fremde Website führt. Gilt auch für schon gespeicherte Anmerkungen. (@ynamite)
 
+### Geändert
+- **Anhänge: nur gängige Dateitypen.** Erlaubt sind JPG, PNG, GIF, WebP, AVIF, SVG, PDF, EPS, Word, Excel und PowerPoint (`.docx`, `.xlsx`, `.pptx`), MP4 und ZIP. SVG-Dateien werden beim Hochladen mit dem Bereiniger des Medienpools bereinigt. Bilder, PDF und Videos öffnen im Browser, alles andere wird heruntergeladen.
+- **Private Projekte:** Ihre Themen sehen nur Mitglieder, Ersteller und Zuständige (und Admins) – in Liste, Zählern, Ansicht, CSV- und PDF-Export, Projektkarte und verknüpften Themen.
+- **Interne Kommentare** sehen nur Admins und Issue-Manager (Ansicht, Bearbeiten, Anhänge, E-Mails). Antworten auf einen internen Kommentar sind ebenfalls intern; interne Kommentare sind im Verlauf gekennzeichnet.
+- **E-Mails, Beobachter und Erwähnungen** gehen nur an Benutzer, die das Thema sehen dürfen – auch nach einer späteren Änderung (privat, Projekt). Gilt für neue Themen, Kommentare, Statuswechsel, Zuweisungen, Erinnerungen, erneutes Senden und Verknüpfungen.
+- **Darstellung von Beschreibungen und Kommentaren:** Bilder anderer Server erscheinen als Link, Inline-Styles werden entfernt, Texte von Review-Gästen ohne HTML. `#123` wird nur noch im Text verlinkt.
+- **Review:** Gäste sehen bei anderen Gästen nur den Namen (sonst „Gast“), bei Backend-Benutzern ohne Namen „Agentur“. Wieder öffnen durch eine Antwort nur bei eigenen Anmerkungen. Links in Gast-Mails führen nur auf Seiten der Website (mit https).
+- **Statistik-API:** Die letzten Themen enthalten keine privaten Themen und keine Themen privater Projekte.
+- **Gelöschte Themen** entfernen ihre Anhänge (Dateien) und Review-Anker.
+- **Sicherung:** enthält jetzt die Projekteinstellungen (privat, eigenes Postfach, Status, Farbe, Fälligkeit) und stellt sie wieder her.
+
+### Behoben
+- Bearbeiten eines privaten Themas ohne Admin-Recht setzte es auf „öffentlich“ zurück.
+- Beim Speichern wird das gewählte Projekt geprüft (nur Projekte mit Schreibrecht).
+- CSV-Export: Werte, die mit `=`, `+`, `-` oder `@` beginnen, werden nicht mehr als Formel ausgeführt.
+- Review-Leiste: Antworten wurden doppelt aufgeführt.
+
 ## [3.11.1] – 2026-12-17
 
 ### Geändert

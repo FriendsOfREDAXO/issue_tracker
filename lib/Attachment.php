@@ -15,19 +15,16 @@ class Attachment
      * @var list<string>
      */
     public const ALLOWED_EXTENSIONS = [
-        // Bilder
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'tiff', 'ico',
-        // Grafik & Layout (Druckdaten)
-        'indd', 'eps',
+        // Bilder (SVG wird beim Hochladen bereinigt, siehe sanitizeUpload)
+        'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg',
+        // Druckdaten
+        'pdf', 'eps',
+        // Office
+        'docx', 'xlsx', 'pptx',
         // Video
-        'mp4', 'mov', 'avi', 'mkv', 'webm', 'ogg',
-        // Dokumente
-        'pdf', 'doc', 'docx', 'odt', 'rtf',
-        'xls', 'xlsx', 'ods', 'csv',
-        'ppt', 'pptx', 'odp',
-        'txt', 'md', 'json', 'xml', 'html', 'htm', 'log',
+        'mp4',
         // Archive
-        'zip', 'rar', '7z', 'tar', 'gz',
+        'zip',
     ];
 
     /**
@@ -40,12 +37,65 @@ class Attachment
         if (null === $user || !($user->isAdmin() || $user->hasPerm('issue_tracker[]'))) {
             return false;
         }
-        $rows = \rex_sql::factory()->getArray('SELECT issue_id FROM ' . \rex::getTable('issue_tracker_attachments') . ' WHERE filename = ?', [$filename]);
+        $rows = \rex_sql::factory()->getArray('SELECT issue_id, comment_id FROM ' . \rex::getTable('issue_tracker_attachments') . ' WHERE filename = ?', [$filename]);
+        // Unbekannte Datei, Anhang ohne Issue oder Issue gelöscht: nur Admins
         if ([] === $rows || (int) $rows[0]['issue_id'] <= 0) {
-            return true;
+            return $user->isAdmin();
         }
         $issue = Issue::get((int) $rows[0]['issue_id']);
-        return null === $issue || PermissionService::canView($issue);
+        if (null === $issue) {
+            return $user->isAdmin();
+        }
+        if (!PermissionService::canViewFor($issue, $user)) {
+            return false;
+        }
+        // Anhang eines internen Kommentars: nur wer interne Kommentare sehen darf
+        $commentId = (int) ($rows[0]['comment_id'] ?? 0);
+        if ($commentId > 0) {
+            $comment = Comment::get($commentId);
+            if (null !== $comment && $comment->isInternal() && !PermissionService::canViewInternalCommentsFor($user)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Darf die Datei im Browser angezeigt werden? Alles andere (HTML, XML, Office, Archive …) wird als Download ausgeliefert.
+     * Skripte laufen ohnehin nie: Anhänge kommen mit „Content-Security-Policy: sandbox“ (außer PDF, siehe boot.php).
+     */
+    public static function isInlineSafe(string $filename): bool
+    {
+        return in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'pdf', 'mp4', 'webm', 'mov', 'ogg'], true);
+    }
+
+    /**
+     * Hochgeladene Datei prüfen und bereinigen (nach dem Verschieben in den Anhangsordner): SVG mit dem Bereiniger des
+     * Medienpools (entfernt Skripte, Event-Handler und externe Verweise). Ohne Bereiniger oder bei ungültigem SVG wird die
+     * Datei gelöscht.
+     *
+     * @return bool false = Datei abgelehnt (und gelöscht)
+     */
+    public static function sanitizeUpload(string $path): bool
+    {
+        if ('svg' !== strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            return true;
+        }
+        $clean = false;
+        if (class_exists(\enshrined\svgSanitize\Sanitizer::class)) {
+            try {
+                $sanitizer = new \enshrined\svgSanitize\Sanitizer();
+                $sanitizer->removeRemoteReferences(true);
+                $clean = $sanitizer->sanitize((string) \rex_file::get($path));
+            } catch (\Throwable) {
+                $clean = false;
+            }
+        }
+        if (!is_string($clean) || '' === trim($clean) || !\rex_file::put($path, $clean)) {
+            \rex_file::delete($path);
+            return false;
+        }
+        return true;
     }
 
     /** Ist die Datei (nach Endung) als Anhang erlaubt? */

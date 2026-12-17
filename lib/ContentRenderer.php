@@ -20,13 +20,18 @@ class ContentRenderer
      * @param int    $issueId    ID des aktuellen Issues (für Checklist-Toggle-URL)
      * @param int|null $commentId ID des Kommentars (null = Beschreibung)
      * @param bool     $interactive Checklisten umschaltbar (false = nur anzeigen, z. B. ohne Bearbeitungsrecht)
+     * @param bool     $plain       Text ohne HTML darstellen (Texte von Review-Gästen)
      */
-    public static function render(string $text, int $issueId, ?int $commentId = null, bool $interactive = true): string
+    public static function render(string $text, int $issueId, ?int $commentId = null, bool $interactive = true, bool $plain = false): string
     {
         // /spent-Befehl aus der Anzeige entfernen
         $displayText = self::stripSpentCommand($text);
 
-        $html = \rex_markdown::factory()->parse($displayText);
+        $html = \rex_markdown::factory()->parse($plain ? str_replace('<', '&lt;', $displayText) : $displayText);
+
+        // keine Inline-Styles (Überlagerungen im Backend) und keine Bilder von fremden Servern (verraten, wer wann liest)
+        $html = (string) preg_replace('#(<[a-z][a-z0-9]*\b[^>]*?)\s+style\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '$1', $html);
+        $html = self::externalImagesAsLinks($html);
 
         // 1. #Issue-Referenzen verlinken (außerhalb von <code>/<pre>/<a>)
         $html = self::linkIssueRefs($html);
@@ -88,14 +93,33 @@ class ContentRenderer
         return trim((string) preg_replace('/\s+/u', ' ', strip_tags($text)));
     }
 
+    /** Bilder von anderen Servern nur als Link ausgeben; eigene (Pfad, index.php?…, gleiche Domain) bleiben */
+    private static function externalImagesAsLinks(string $html): string
+    {
+        $ownHost = strtolower((string) parse_url((string) \rex::getServer(), PHP_URL_HOST));
+        return (string) preg_replace_callback('#<img\b[^>]*>#i', static function (array $m) use ($ownHost): string {
+            $src = preg_match('#\bsrc\s*=\s*"([^"]*)"#i', $m[0], $s) ? html_entity_decode($s[1], ENT_QUOTES) : '';
+            $alt = preg_match('#\balt\s*=\s*"([^"]*)"#i', $m[0], $a) ? $a[1] : '';
+            $host = strtolower((string) parse_url($src, PHP_URL_HOST));
+            $external = '' !== $host || str_starts_with($src, '//') || (bool) preg_match('#^[a-z][a-z0-9+.-]*:#i', $src);
+            if (!$external || ('' !== $ownHost && $host === $ownHost && preg_match('#^https?://#i', $src))) {
+                return $m[0];
+            }
+            if (!preg_match('#^https?://#i', $src)) {
+                return '' !== $alt ? $alt : '';
+            }
+            return '<a href="' . \rex_escape($src) . '" target="_blank" rel="noopener noreferrer">' . ('' !== $alt ? $alt : \rex_escape($src)) . '</a>';
+        }, $html);
+    }
+
     /**
-     * Ersetzt #42 außerhalb von Code-Blöcken und Links mit Backend-Links.
+     * Ersetzt #42 außerhalb von Code-Blöcken und Links mit Backend-Links (nur im Text, nie in Attributen).
      */
     private static function linkIssueRefs(string $html): string
     {
-        // Trenne HTML-String in geschützte (code/pre/a) und freie Segmente
+        // Trenne HTML-String in geschützte (code/pre/a, jedes Tag) und freie Segmente (Text)
         $parts = preg_split(
-            '#(<(?:code|pre|a)[^>]*>.*?</(?:code|pre|a)>)#si',
+            '#(<(?:code|pre|a)\b[^>]*>.*?</(?:code|pre|a)>|<[^>]*>)#si',
             $html,
             -1,
             PREG_SPLIT_DELIM_CAPTURE

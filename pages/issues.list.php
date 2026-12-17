@@ -483,10 +483,8 @@ if ($searchTerm !== '') {
     $where[] = "(i.title LIKE '%" . $escapedTermNoQuotes . "%' OR i.description LIKE '%" . $escapedTermNoQuotes . "%')";
 }
 
-// Filter für private Issues: Nur Ersteller und Admins können private Issues sehen
-if (!PermissionService::isAdmin()) {
-    $where[] = '(i.is_private = 0 OR i.created_by = ' . PermissionService::getUserId() . ')';
-}
+// Sichtbarkeit wie PermissionService::canView(): private Issues und private Projekte
+$where[] = PermissionService::accessCondition('i');
 // Entwürfe anderer nur im Postfach „Entwürfe“ (und dort nur für Admins)
 if ($filterDraft !== 1) {
     $where[] = Issue::draftCondition('i');

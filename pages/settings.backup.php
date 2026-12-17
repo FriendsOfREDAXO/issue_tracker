@@ -29,6 +29,12 @@ if (rex_post('import', 'int', 0) === 1 && !empty($_FILES['import_file']['tmp_nam
                 $sql->setTable(rex::getTable('issue_tracker_projects'));
                 $sql->setValue('name', $projectData['name']);
                 $sql->setValue('description', $projectData['description'] ?? '');
+                // Sichtbarkeit mit wiederherstellen (sonst wären private Projekte nach dem Import öffentlich)
+                foreach (['is_private', 'own_inbox', 'status', 'color', 'due_date'] as $projectField) {
+                    if (array_key_exists($projectField, $projectData)) {
+                        $sql->setValue($projectField, $projectData[$projectField]);
+                    }
+                }
                 $sql->setValue('created_by', $projectData['created_by']);
                 $sql->setValue('created_at', $projectData['created_at']);
                 $sql->setValue('updated_at', $projectData['updated_at'] ?? date('Y-m-d H:i:s'));
@@ -242,6 +248,11 @@ if (rex_request('export', 'string', '') === 'json') {
             'id' => $projectId,
             'name' => $projectRow->getValue('name'),
             'description' => $projectRow->getValue('description'),
+            'is_private' => (int) $projectRow->getValue('is_private'),
+            'own_inbox' => $projectRow->hasValue('own_inbox') ? (int) $projectRow->getValue('own_inbox') : 0,
+            'status' => $projectRow->getValue('status'),
+            'color' => $projectRow->getValue('color'),
+            'due_date' => $projectRow->getValue('due_date'),
             'created_by' => (int) $projectRow->getValue('created_by'),
             'created_at' => $projectRow->getValue('created_at'),
             'updated_at' => $projectRow->getValue('updated_at'),
