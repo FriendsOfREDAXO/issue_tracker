@@ -5,7 +5,7 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 ## [Unveröffentlicht]
 
 ### Behoben
-- **Bildschirmausschnitte im Review:** Auf Websites mit Alpine.js blieb das Bild weiß, bei `<picture>` mit `<source>` fehlte das Foto.
+- **Bildschirmausschnitte im Review:** Auf Websites mit Alpine.js blieb das Bild weiß, bei `<picture>` mit `<source>` fehlte das Foto. Karten mit WebGL (z. B. MapLibre) erscheinen jetzt ebenfalls im Bild.
 - **Anmerkung blieb beim Absenden hängen:** Videos, die nicht von selbst laden (z. B. `preload="none"`), hielten die Aufnahme endlos an. Im Bild erscheint jetzt das aktuelle Videobild oder das Poster. Dauert eine Aufnahme länger als 45 Sekunden, geht die Anmerkung ohne Bild raus.
 
 ## [3.10.0] – 2026-12-15

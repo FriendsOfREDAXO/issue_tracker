@@ -12,6 +12,13 @@
 (function () {
     'use strict';
 
+    // WebGL-Karten (MapLibre, Mapbox …) für den Bildschirmausschnitt lesbar halten: ohne preserveDrawingBuffer ist die
+    // Zeichenfläche nach der Ausgabe leer. Gilt nur für Reviewer und für Karten, die nach diesem Skript entstehen.
+    var getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return getContext.call(this, type, /webgl/.test(type) ? Object.assign({}, options, { preserveDrawingBuffer: true }) : options);
+    };
+
     // Seitenfehler seit dem Laden (für die Fehlersuche im Issue, höchstens 10)
     var pageErrors = [];
     function noteError(msg) {
