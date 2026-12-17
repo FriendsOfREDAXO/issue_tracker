@@ -7,6 +7,9 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 ### Neu
 - **Review-Runde als Übersicht drucken:** „Übersicht drucken“ in der Runde öffnet alle offenen Anmerkungen mit Bildschirmausschnitt, Nummer und Text, nach Seiten geordnet. Über den Druckdialog des Browsers lässt sich die Seite als PDF speichern (A4 quer). Die Nummern sind die der Marker auf der Website; Antworten, interne Kommentare und erledigte Anmerkungen fehlen.
 
+### Behoben
+- **Review-Leiste unter strenger Content Security Policy:** Das Skript der Leiste trägt jetzt die Nonce von REDAXO (`rex_response::getNonce()`). Auf Websites mit `'strict-dynamic'` oder reiner Nonce-Regel in `script-src` hat der Browser es bisher blockiert.
+
 ## [3.10.0] – 2026-12-15
 
 ### Neu
