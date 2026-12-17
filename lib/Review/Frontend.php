@@ -12,6 +12,7 @@ use rex_extension;
 use rex_extension_point;
 use rex_i18n;
 use rex_request;
+use rex_response;
 use rex_url;
 
 /**
@@ -93,7 +94,7 @@ final class Frontend
         $config = self::config($reviewer, $rounds, $article);
         $markup = "\n<it-review-bar></it-review-bar>"
             . '<script type="application/json" id="it-review-config">' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>'
-            . '<script src="' . rex_escape(self::asset('js/it-review.js')) . '" defer></script>' . "\n";
+            . '<script src="' . rex_escape(self::asset('js/it-review.js')) . '" nonce="' . rex_response::getNonce() . '" defer></script>' . "\n";
         return substr($html, 0, $pos) . $markup . substr($html, $pos);
     }
 
