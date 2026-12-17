@@ -10,7 +10,10 @@ use FriendsOfREDAXO\IssueTracker\PermissionService;
 use FriendsOfREDAXO\IssueTracker\Project;
 use FriendsOfREDAXO\IssueTracker\Review\Links;
 use FriendsOfREDAXO\IssueTracker\Review\Mailer;
+use FriendsOfREDAXO\IssueTracker\Review\Overview;
 use FriendsOfREDAXO\IssueTracker\Review\Participant;
+use FriendsOfREDAXO\IssueTracker\Review\Reviewer;
+use FriendsOfREDAXO\IssueTracker\Review\ReviewService;
 use FriendsOfREDAXO\IssueTracker\Review\Round;
 use FriendsOfREDAXO\IssueTracker\UiHelper;
 
@@ -188,6 +191,24 @@ if ('edit' === $func) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Druckübersicht: offene Anmerkungen mit Bildschirmausschnitt, eigene Seite ohne Backend-Layout
+// ---------------------------------------------------------------------------------------------
+if ('overview' === $func) {
+    $round = $roundOf($roundId);
+    if (null === $round) {
+        echo rex_view::error($package->i18n('issue_tracker_review_round_not_found'));
+        return;
+    }
+    $fragment = new rex_fragment();
+    $fragment->setVar('round', $round, false);
+    $fragment->setVar('sections', Overview::sections(ReviewService::items(Reviewer::forUser($user, $round), [$round->id])), false);
+    $html = $fragment->parse('issue_tracker_review_overview.php');
+    rex_response::cleanOutputBuffers();
+    rex_response::sendContent($html);
+    exit;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Eine Runde: Teilnehmer und Einladungen
 // ---------------------------------------------------------------------------------------------
 if ('round' === $func) {
@@ -211,6 +232,7 @@ if ('round' === $func) {
         . ' · <a href="' . rex_url::backendPage('issue_tracker/issues/list', ['filter_category' => '' !== $round->category ? $round->category : 'Review'] + (null !== $round->projectId ? ['filter_project' => $round->projectId] : [])) . '">' . $package->i18n('issue_tracker_review_round_show_issues') . '</a></dd>'
         . '</dl>'
         . '<p><a class="btn btn-primary" href="' . rex_escape(Links::url($round->startUrl(), 'on')) . '" target="_blank" rel="noopener"><i class="rex-icon fa-external-link" aria-hidden="true"></i> ' . $package->i18n('issue_tracker_review_open_frontend') . '</a> '
+        . '<a class="btn btn-default" href="' . $self(['func' => 'overview', 'round_id' => $round->id]) . '" target="_blank" rel="noopener"><i class="rex-icon fa-print" aria-hidden="true"></i> ' . $package->i18n('issue_tracker_review_overview') . '</a> '
         . '<a class="btn btn-default" href="' . $self(['func' => 'edit', 'round_id' => $round->id]) . '"><i class="rex-icon fa-pencil" aria-hidden="true"></i> ' . $package->i18n('issue_tracker_review_round_edit') . '</a></p>';
 
     $rows = '';

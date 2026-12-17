@@ -5,10 +5,14 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 ## [Unveröffentlicht]
 
 ### Neu
-- **Hinweis bei Deployment mit ydeploy:** Liegt der Ordner der Anhänge auf einer ausgelieferten Website im Release, wären Anhänge und Bildschirmausschnitte nach dem nächsten Deployment weg. Admins sehen das jetzt unter „Reviews“ und in den Einstellungen, mit der passenden Zeile für `shared_dirs` in `deploy.php`.
+- **Review-Runde als Übersicht drucken:** „Übersicht drucken“ in der Runde öffnet alle offenen Anmerkungen mit Bildschirmausschnitt, Nummer und Text, nach Seiten geordnet. Über den Druckdialog des Browsers lässt sich die Seite als PDF speichern (A4 quer). Die Nummern sind die der Marker auf der Website; Antworten, interne Kommentare und erledigte Anmerkungen fehlen.
 
 ### Behoben
 - **Review-Leiste unter strenger Content Security Policy:** Das Skript der Leiste trägt jetzt die Nonce von REDAXO (`rex_response::getNonce()`). Auf Websites mit `'strict-dynamic'` oder reiner Nonce-Regel in `script-src` hat der Browser es bisher blockiert.
+- **Bildschirmausschnitte im Review:** Auf Websites mit Alpine.js blieb das Bild weiß, bei `<picture>` mit `<source>` fehlte das Foto. Karten mit WebGL (z. B. MapLibre) erscheinen jetzt ebenfalls im Bild.
+- **Anmerkung blieb beim Absenden hängen:** Videos, die nicht von selbst laden (z. B. `preload="none"`), hielten die Aufnahme endlos an. Im Bild erscheint jetzt das aktuelle Videobild oder das Poster. Dauert eine Aufnahme länger als 45 Sekunden, geht die Anmerkung ohne Bild raus.
+- **Deinstallation:** `uninstall.php` entfernt jetzt auch die Tabellen für Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung. Sie blieben bisher in der Datenbank stehen.
+- **Hinweis bei Deployment mit ydeploy:** Liegt der Ordner der Anhänge auf einer ausgelieferten Website im Release, wären Anhänge und Bildschirmausschnitte nach dem nächsten Deployment weg. Admins sehen das jetzt unter „Reviews“ und in den Einstellungen, mit der passenden Zeile für `shared_dirs` in `deploy.php`.
 - **Anhänge an Themen und Antworten** gingen ohne Meldung verloren, wenn der Ordner `attachments` fehlte, zum Beispiel in einem neuen geteilten Ordner. Er wird jetzt beim Hochladen angelegt.
 
 ## [3.10.0] – 2026-12-15
