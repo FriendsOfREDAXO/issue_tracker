@@ -88,11 +88,17 @@ button { cursor: pointer; }
 .dock-top .menu { bottom: auto; top: calc(100% + 8px); }
 .menu .who { padding: 6px 10px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--rv-line); color: var(--rv-muted); font-size: 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note {
-    position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
-    padding: 8px 14px; border-radius: 999px; white-space: nowrap;
-    background: var(--rv-fg); color: var(--rv-bg); box-shadow: var(--rv-shadow); font-size: 13px;
+    position: fixed; z-index: 2147483001; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 12px 20px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    background: var(--rv-fg); color: var(--rv-bg); box-shadow: var(--rv-shadow); font-size: 14px;
+    animation: rv-note 3.5s ease forwards;
 }
-.dock-top .note { bottom: auto; top: calc(100% + 10px); }
+@keyframes rv-note {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.96); }
+    8%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .note { animation-name: rv-note-plain; } @keyframes rv-note-plain { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
 .menu button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
 .menu button:hover, .menu button:focus-visible { background: var(--rv-soft); }
 .menu .danger { margin-top: 4px; border-top: 1px solid var(--rv-line); border-radius: 0 0 8px 8px; color: var(--rv-bug); }

@@ -385,9 +385,11 @@
         if (notice) {
             document.cookie = 'it_review_notice=; Max-Age=0; Path=/; SameSite=Lax';
             var text = notice === 'backend' ? t('link_ignored') : t('switched', who);
+            // mittig auf dem Bildschirm, blendet sich selbst aus (CSS-Animation)
             var note = h('div', { class: 'note', role: 'status', text: text });
-            bar.appendChild(note);
-            setTimeout(function () { note.remove(); }, 6000);
+            note.addEventListener('animationend', function () { note.remove(); });
+            // erst nach dem Einfügen der Leiste (und ihrer Stile) in den Shadow-Root – nicht in die Leiste (transform)
+            setTimeout(function () { (bar.parentNode || bar).appendChild(note); }, 400);
         }
         this.dragging(grip, bar);
         return bar;
