@@ -84,7 +84,7 @@ final class Mailer
             if (null === $guest || !$guest->isGuest() || !$guest->isActive() || !$guest->notify || '' === $guest->email || $guest->roundId !== $round->id) {
                 continue;
             }
-            $url = Links::url(self::pageUrl($anchor, $round), Links::create($guest, $round), $issue->getId());
+            $url = Links::url(self::pageUrl($anchor, $round), Links::create($guest, $round, Links::NOTIFY_DAYS), $issue->getId());
             NotificationService::sendMail($guest->email, $subject,
                 '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_hello', $guest->name ?: $guest->email)) . '</p>' . $html
                 . self::button($url, rex_i18n::msg('issue_tracker_review_mail_show')));

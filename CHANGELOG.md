@@ -14,6 +14,7 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 - **E-Mails, Beobachter und Erwähnungen** gehen nur an Benutzer, die das Thema sehen dürfen – auch nach einer späteren Änderung (privat, Projekt). Gilt für neue Themen, Kommentare, Statuswechsel, Zuweisungen, Erinnerungen, erneutes Senden und Verknüpfungen.
 - **Darstellung von Beschreibungen und Kommentaren:** Bilder anderer Server erscheinen als Link, Inline-Styles werden entfernt, Texte von Review-Gästen ohne HTML. `#123` wird nur noch im Text verlinkt.
 - **Review:** Gäste sehen bei anderen Gästen nur den Namen (sonst „Gast“), bei Backend-Benutzern ohne Namen „Agentur“. Wieder öffnen durch eine Antwort nur bei eigenen Anmerkungen. Links in Gast-Mails führen nur auf Seiten der Website (mit https).
+- **Review – persönliche Links:** Pro Gast bleiben nur die drei neuesten Links (und der zuletzt benutzte) gültig. Links aus Benachrichtigungen gelten 7 Tage, Einladungen und kopierte Links weiter 30 Tage.
 - **Statistik-API:** Die letzten Themen enthalten keine privaten Themen und keine Themen privater Projekte.
 - **Gelöschte Themen** entfernen ihre Anhänge (Dateien) und Review-Anker.
 - **Sicherung:** enthält jetzt die Projekteinstellungen (privat, eigenes Postfach, Status, Farbe, Fälligkeit) und stellt sie wieder her.
