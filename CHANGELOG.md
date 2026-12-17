@@ -5,6 +5,7 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 ## [Unveröffentlicht]
 
 ### Behoben
+- **Review-Leiste unter strenger Content Security Policy:** Das Skript der Leiste trägt jetzt die Nonce von REDAXO (`rex_response::getNonce()`). Auf Websites mit `'strict-dynamic'` oder reiner Nonce-Regel in `script-src` hat der Browser es bisher blockiert.
 - **Deinstallation:** `uninstall.php` entfernt jetzt auch die Tabellen für Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung. Sie blieben bisher in der Datenbank stehen.
 
 ## [3.10.0] – 2026-12-15
