@@ -175,6 +175,8 @@ einzelnen Element. Jede Anmerkung wird ein Thema im Issue Tracker.
 3. In der Runde **Gäste einladen** (Name, E-Mail, optional eine persönliche Nachricht) oder **Backend-Benutzer
    hinzufügen**
 4. Je Gast: **Erneut einladen**, **Link erzeugen** (wird nur einmal angezeigt), **Mails an/aus**, **Sperren**
+5. **Übersicht drucken** zeigt alle offenen Anmerkungen der Runde mit Bildschirmausschnitt und Nummer, nach Seiten
+   geordnet – zum Drucken oder als PDF speichern
 
 ### Kommentieren
 

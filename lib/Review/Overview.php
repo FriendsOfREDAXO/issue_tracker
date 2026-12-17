@@ -6,6 +6,9 @@ namespace FriendsOfREDAXO\IssueTracker\Review;
 
 use FriendsOfREDAXO\IssueTracker\Attachment;
 use FriendsOfREDAXO\IssueTracker\Issue;
+use rex;
+use rex_addon;
+use rex_yrewrite;
 
 /**
  * Druckübersicht einer Runde: offene Anmerkungen nach Seiten, mit Nummer und Bildschirmausschnitt.
@@ -27,27 +30,47 @@ final class Overview
         $sections = [];
         foreach ($items as $item) {
             $path = $item['page']['path'];
-            $numbers[$path] = ($numbers[$path] ?? 0) + 1;
+            // Groß-/Kleinschreibung egal wie beim Vergleich in der Datenbank (ReviewService::items() für eine Seite)
+            $key = mb_strtolower($path);
+            $numbers[$key] = ($numbers[$key] ?? 0) + 1;
             if ($item['done']) {
                 continue;
             }
-            if (!isset($sections[$path])) {
-                // Die Adresse schickt der Browser mit – nur http(s) oder einen Pfad verlinken
+            if (!isset($sections[$key])) {
                 $url = $item['page']['url'];
-                $sections[$path] = [
+                $sections[$key] = [
                     'title' => '' !== $item['page']['title'] ? $item['page']['title'] : $path,
-                    'url' => Issue::toAbsoluteUrl('' !== $url && Issue::isValidAffectedUrl($url) ? $url : $path),
+                    'url' => Issue::toAbsoluteUrl(self::isOwnUrl($url) ? $url : $path),
                     'notes' => [],
                 ];
             }
-            $sections[$path]['notes'][] = [
+            $sections[$key]['notes'][] = [
                 'id' => $item['id'],
-                'number' => $numbers[$path],
+                'number' => $numbers[$key],
                 'kind' => $item['kind'],
                 'text' => $item['text'],
             ];
         }
         return array_values($sections);
+    }
+
+    /** Gehört die Adresse zu dieser Website (Pfad oder eigene Domain)? */
+    private static function isOwnUrl(string $url): bool
+    {
+        if ('' === $url || !Issue::isValidAffectedUrl($url)) {
+            return false;
+        }
+        if (str_starts_with($url, '/')) {
+            return true;
+        }
+        $own = [rex::getServer(), 'http://' . ($_SERVER['HTTP_HOST'] ?? '')];
+        if (rex_addon::get('yrewrite')->isAvailable()) {
+            foreach (rex_yrewrite::getDomains() as $domain) {
+                $own[] = $domain->getUrl();
+            }
+        }
+        $host = static fn (string $u): string => strtolower((string) parse_url($u, PHP_URL_HOST));
+        return in_array($host($url), array_filter(array_map($host, $own)), true);
     }
 
     /** Bildschirmausschnitt, den die Review-Leiste zur Anmerkung gespeichert hat */

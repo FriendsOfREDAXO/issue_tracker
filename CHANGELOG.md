@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [Unveröffentlicht]
+
+### Neu
+- **Review-Runde als Übersicht drucken:** „Übersicht drucken“ in der Runde öffnet alle offenen Anmerkungen mit Bildschirmausschnitt, Nummer und Text, nach Seiten geordnet. Über den Druckdialog des Browsers lässt sich die Seite als PDF speichern (A4 quer). Die Nummern sind die der Marker auf der Website; Antworten, interne Kommentare und erledigte Anmerkungen fehlen.
+
 ## [3.10.0] – 2026-12-15
 
 ### Neu

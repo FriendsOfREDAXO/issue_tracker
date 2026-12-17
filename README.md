@@ -66,6 +66,8 @@ Projekt, Zuständigkeit, Kategorie (Standard „Review“), Seiten (leer = ganze
   erneut versenden oder sofort sperren. Gäste brauchen kein Konto.
 - **Sichtbarkeit**: Alle Teilnehmenden einer Runde sehen alle Anmerkungen der Runde – so gibt es keine Doppelmeldungen.
   Interne Kommentare sehen Gäste nie.
+- **Übersicht drucken**: alle offenen Anmerkungen einer Runde nach Seiten, mit Bildschirmausschnitt und der Nummer des
+  Markers – zum Drucken oder als PDF speichern (A4 quer, über den Druckdialog des Browsers).
 
 ![Review-Runde mit Teilnehmenden](https://raw.githubusercontent.com/FriendsOfREDAXO/issue_tracker/assets/screenshots/review-round.png)
 
@@ -258,6 +260,7 @@ Themen und Kommentare von Gästen haben `created_by = 0` und `guest_id` (Teilneh
 - `AppShell` (Vollbild-App), `ContentRenderer` (Markdown, Checklisten, #Verweise), `UiHelper`
 - `Review\Round`, `Review\Participant`, `Review\Links`, `Review\Reviewer` – Runden, Teilnehmende, Links, Zugang im Frontend
 - `Review\ReviewService` – Anmerkung anlegen, beantworten, für eine Seite auflisten
+- `Review\Overview` – offene Anmerkungen einer Runde für die Druckübersicht
 - `Review\Frontend` – Leiste ausgeben (`OUTPUT_FILTER`), Slice-Marker (`SLICE_SHOW`)
 - `Review\Mailer` – Einladungen und Benachrichtigungen an Gäste
 - API: `rex_api_issue_tracker_review` (Leiste), `…_link`, `…_tags`, `…_export`, `…_stats`, `…_generate_token`
@@ -266,6 +269,7 @@ Themen und Kommentare von Gästen haben `created_by = 0` und `guest_id` (Teilneh
 
 - `assets/css/it-*.css`, `assets/js/it-*.js` – Backend (Postfach, Lesebereich, Vollbild-App, Starter)
 - `assets/js/it-review.js`, `assets/css/it-review.css` – Review-Leiste im Frontend
+- `assets/css/it-review-overview.css` – Druckübersicht einer Runde
 - `assets/vendor/modern-screenshot.js` – Bildschirmausschnitt (MIT, nur bei Bedarf geladen)
 
 ---
