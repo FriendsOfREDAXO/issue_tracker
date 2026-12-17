@@ -35,7 +35,7 @@ final class Mailer
             . '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_howto')) . '</p>'
             . self::button($url, rex_i18n::msg('issue_tracker_review_mail_open'))
             . '<p style="color:#666;font-size:12px;">' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_personal', null !== $round->expiresAt ? $round->expiresAt->format('d.m.Y') : date('d.m.Y', time() + 86400 * Links::DEFAULT_DAYS))) . '</p>';
-        $ok = NotificationService::sendMail($participant->email, rex_i18n::msg('issue_tracker_review_mail_invite_subject', $round->title), $body);
+        $ok = NotificationService::sendMail($participant->email, rex_i18n::rawMsg('issue_tracker_review_mail_invite_subject', $round->title), $body);
         if ($ok) {
             $participant->invitedAt = date('Y-m-d H:i:s');
             $participant->save();
@@ -50,7 +50,7 @@ final class Mailer
             return;
         }
         $excerpt = mb_strlen($comment->getComment()) > 600 ? mb_substr($comment->getComment(), 0, 598) . ' …' : $comment->getComment();
-        self::toGuests($issue, $comment->getGuestId(), rex_i18n::msg('issue_tracker_review_mail_reply_subject', $issue->getTitle()),
+        self::toGuests($issue, $comment->getGuestId(), rex_i18n::rawMsg('issue_tracker_review_mail_reply_subject', $issue->getTitle()),
             '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_reply', $comment->getAuthorName('?'), $issue->getTitle())) . '</p>'
             . '<blockquote style="margin:16px 0;padding:8px 14px;border-left:3px solid #3b5bdb;color:#222;">' . nl2br(rex_escape($excerpt)) . '</blockquote>');
     }
@@ -58,7 +58,7 @@ final class Mailer
     public static function statusChanged(Issue $issue, string $newStatus): void
     {
         $label = ReviewService::statusLabels()[$newStatus] ?? $newStatus;
-        self::toGuests($issue, 0, rex_i18n::msg('issue_tracker_review_mail_status_subject', $issue->getTitle(), $label),
+        self::toGuests($issue, 0, rex_i18n::rawMsg('issue_tracker_review_mail_status_subject', $issue->getTitle(), $label),
             '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_status', $issue->getTitle(), $label)) . '</p>');
     }
 
@@ -82,7 +82,11 @@ final class Mailer
             if (null === $guest || !$guest->isGuest() || !$guest->isActive() || !$guest->notify || '' === $guest->email || $guest->roundId !== $round->id) {
                 continue;
             }
-            $url = Links::url((string) ($anchor['url'] ?: $round->startUrl()), Links::create($guest, $round), $issue->getId());
+            $pageUrl = (string) ($anchor['url'] ?? '');
+            if ('' === $pageUrl || !Issue::isValidAffectedUrl($pageUrl)) {
+                $pageUrl = $round->startUrl();
+            }
+            $url = Links::url($pageUrl, Links::create($guest, $round), $issue->getId());
             NotificationService::sendMail($guest->email, $subject,
                 '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_hello', $guest->name ?: $guest->email)) . '</p>' . $html
                 . self::button($url, rex_i18n::msg('issue_tracker_review_mail_show')));

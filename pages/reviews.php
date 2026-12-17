@@ -31,6 +31,7 @@ $roundOf = static fn (int $id): ?Round => ($r = Round::get($id)) !== null && $ma
 $func = rex_request('func', 'string', '');
 $roundId = rex_request('round_id', 'int', 0);
 $self = static fn (array $params = []): string => rex_url::backendPage('issue_tracker/reviews', $params);
+$redirectTo = static fn (array $params = []): string => rex_url::backendPage('issue_tracker/reviews', $params, false);
 $message = '';
 
 // ---------------------------------------------------------------------------------------------
@@ -63,7 +64,7 @@ if ('post' === rex_request_method() && UiHelper::csrfCheck()) {
                 $me->userId = (int) $user->getId();
                 $me->save();
             }
-            rex_response::sendRedirect($self(['func' => 'round', 'round_id' => $round->id, 'msg' => 'saved']));
+            rex_response::sendRedirect($redirectTo(['func' => 'round', 'round_id' => $round->id, 'msg' => 'saved']));
         }
     }
 
@@ -121,7 +122,7 @@ if ('post' === rex_request_method() && UiHelper::csrfCheck()) {
             }
         } elseif ('delete_round' === $action) {
             $round->delete();
-            rex_response::sendRedirect($self(['msg' => 'deleted']));
+            rex_response::sendRedirect($redirectTo(['msg' => 'deleted']));
         }
     }
 }

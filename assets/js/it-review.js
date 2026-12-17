@@ -140,6 +140,18 @@
         });
         return normPath(loc.pathname) + (keep.length ? '?' + keep.join('&') : '');
     }
+    // Ziel einer Anmerkung auf einer anderen Seite: gespeicherte Adresse nur, wenn sie http(s) auf derselben Website ist,
+    // sonst der Pfad (ältere Einträge können beliebige Adressen enthalten, z. B. javascript:)
+    function pageHref(page) {
+        var path = '/' + String(page.path || '/').replace(/^[\/\\]+/, '');
+        if (page.url) {
+            try {
+                var u = new URL(page.url, location.href);
+                if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin) { return u.href; }
+            } catch (e) { /* ungültig: Pfad nehmen */ }
+        }
+        return path;
+    }
     function clean(s) {
         return (s || '').replace(/\s+/g, ' ').trim();
     }
@@ -730,7 +742,7 @@
             var replies = item.comments.length;
             list.appendChild(h('li', { class: 'item' + (item.done ? ' is-done' : '') }, [
                 h('button', { type: 'button', class: 'item-btn', onclick: function () {
-                    if (other) { location.href = (item.page.url || item.page.path).replace(/#.*$/, '') + '#it-review-' + item.id; return; }
+                    if (other) { location.href = pageHref(item.page).replace(/#.*$/, '') + '#it-review-' + item.id; return; }
                     self.openItem(item.id, true);
                 } }, [
                     h('span', { class: 'num kind-' + item.kind, text: other ? '↗' : String(index + 1) }),

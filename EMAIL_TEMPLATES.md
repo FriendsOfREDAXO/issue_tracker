@@ -2,20 +2,20 @@
 
 ## Übersicht
 
-Der Issue Tracker verwendet moderne HTML-E-Mail-Templates mit einem ansprechenden Design für alle E-Mail-Benachrichtigungen.
+Der Issue Tracker verschickt seine Benachrichtigungen als HTML-E-Mails mit Textfassung. Fünf Arten lassen sich als
+Vorlage anpassen; die übrigen Mails nutzen feste Texte aus den Sprachdateien und dasselbe Gerüst.
 
 ## Features
 
 ### 1. HTML-Design
-- **Modernes, responsives Design** mit Gradient-Header
-- **Strukturierte Informationsboxen** für bessere Lesbarkeit
-- **Call-to-Action Buttons** für direkte Links zu Issues
-- **Farbige Badges** für Status, Priorität und Kategorie
-- **Automatische Generierung** von Plain-Text-Alternativen
+- **Responsives Gerüst** (max. 600px) mit einfarbigem Kopf: Titel der Website, Domain und Menütitel des Issue Trackers
+- **Betreff** beginnt mit der Domain, z. B. `[example.org] …`
+- **Informationsboxen**, **Schaltflächen** für Links zu Issues und **Badges** für Priorität und Kategorie
+- **Automatisch erzeugte Textfassung** (ohne CSS, Links mit Adresse)
 
 ### 2. Template-Typen
 
-Es gibt 4 verschiedene E-Mail-Typen, jeweils in Deutsch und Englisch:
+Es gibt 5 anpassbare E-Mail-Typen, jeweils in Deutsch und Englisch:
 
 1. **Neues Issue** (`new_issue`)
    - Wird versendet, wenn ein neues Issue erstellt wird
@@ -33,33 +33,49 @@ Es gibt 4 verschiedene E-Mail-Typen, jeweils in Deutsch und Englisch:
    - Wird versendet, wenn ein Issue zugewiesen wird
    - Enthält: Issue-Details, Beschreibung
 
+5. **Erinnerung** (`reminder`)
+   - Wird versendet, wenn jemand über „Erinnerung senden“ die zuständige Person erinnert
+   - Enthält: Issue-Details, Status, Fälligkeit, Beschreibung (gekürzt auf 500 Zeichen), Absender der Erinnerung
+
+Die Vorlagen liegen in `rex_issue_tracker_settings` unter den Schlüsseln `email_template_<typ>_<sprache>`,
+z. B. `email_template_new_issue_de`. Gewählt wird die Sprache aus dem REDAXO-Profil des Empfängers (`de`/`en`),
+sonst Deutsch.
+
+**Nicht als Vorlage anpassbar** sind die Mails zu Antwort mit Statuswechsel, Erwähnung, Beobachter, Duplikat,
+privaten Nachrichten, Rundschreiben, „Erneut per E-Mail senden“ und die Mails an Review-Gäste. Ihre Texte kommen aus
+den Sprachdateien; die Mails zu Antwort mit Statuswechsel, Erwähnung, Beobachter und Duplikat in der Sprache des
+Empfängers.
+
 ### 3. Template-Verwaltung
 
 #### Bearbeiten von Templates
-- Unter **Einstellungen → E-Mail-Templates** können alle Templates angepasst werden
-- Tabs für Deutsch und Englisch
-- Syntax-Highlighting für HTML (über Textarea)
+- Unter **Einstellungen → E-Mail-Templates** (nur Admins) können alle Templates angepasst werden
+- Links die Auswahl der Vorlage und der Sprache (Deutsch/English), darunter die Platzhalter – ein Klick fügt sie ein
+- Bearbeitet wird der HTML-Quelltext in einem Textfeld; die Vorschau zeigt das Ergebnis mit Beispielwerten
+- **Test an mich senden** schickt die Vorlage mit Beispielwerten an die eigene Adresse
 
 #### Zurücksetzen auf Standard
-- Über den **"Auf Standard zurücksetzen"**-Button können alle Templates auf die Standardwerte zurückgesetzt werden
+- Unter **Alle Vorlagen auf Standard zurücksetzen** stellt **Zurücksetzen** die mitgelieferten Vorlagen wieder her
 - Bestätigungsdialog schützt vor versehentlichem Zurücksetzen
-- Setzt **alle 8 Templates** (4 Typen × 2 Sprachen) zurück
+- Setzt **alle 10 Templates** (5 Typen × 2 Sprachen) zurück
 
 ## Platzhalter
 
-Folgende Platzhalter stehen in den Templates zur Verfügung:
+Folgende Platzhalter stehen in den Templates zur Verfügung. Nicht jeder Platzhalter wird in jeder Mail befüllt; was fehlt,
+bleibt als Text stehen.
 
 - `{{recipient_name}}` - Name des Empfängers
 - `{{issue_id}}` - ID des Issues
 - `{{issue_title}}` - Titel des Issues
-- `{{issue_category}}` - Kategorie des Issues
-- `{{issue_priority}}` - Priorität des Issues
-- `{{issue_description}}` - Beschreibung des Issues
-- `{{creator_name}}` - Name des Erstellers/Autors
-- `{{comment_text}}` - Text des Kommentars
-- `{{old_status}}` - Alter Status (bei Status-Änderungen)
-- `{{new_status}}` - Neuer Status (bei Status-Änderungen)
-- `{{changed_by}}` - Wer den Status geändert hat (bei Status-Änderungen)
+- `{{issue_category}}` - Kategorie des Issues (neues Issue, Zuweisung, Erinnerung)
+- `{{issue_priority}}` - Priorität des Issues (neues Issue, Zuweisung, Erinnerung)
+- `{{issue_description}}` - Beschreibung des Issues (neues Issue, Zuweisung, Erinnerung)
+- `{{creator_name}}` - Name des Erstellers bzw. des Kommentar-Autors (neues Issue, neuer Kommentar)
+- `{{comment_text}}` - Text des Kommentars (neuer Kommentar)
+- `{{old_status}}` - Alter Status, übersetzt in die Sprache des Empfängers (bei Status-Änderungen)
+- `{{new_status}}` - Neuer Status, übersetzt (bei Status-Änderungen)
+- `{{changed_by}}` - Wer den Status geändert hat: Name, sonst Login (bei Status-Änderungen). Gespeicherte Vorlagen bekommen
+  die Zeile „Geändert von“ beim Update automatisch, sofern sie `{{new_status}}</span>` enthalten
 - `{{issue_url}}` - Einmaliger Deep-Link zum Issue (30 Tage gültig)
 - `{{sent_by_name}}` - Wer die Erinnerung ausgelöst hat (nur Erinnerung)
 - `{{issue_status}}` - Status (nur Erinnerung)
@@ -96,16 +112,17 @@ EmailTemplateService::saveTemplate('email_template_new_issue_de', $htmlContent);
 
 Der `getHtmlWrapper()` erstellt eine vollständige HTML-E-Mail mit:
 - Responsive Layout (max-width: 600px)
-- Inline CSS für maximale E-Mail-Client Kompatibilität
-- Gradient-Header mit REDAXO-Branding
+- `<style>`-Block mit den Klassen unten; der Kopf hat seine Farben inline
+- Kopf mit Titel der Website, Domain und Menütitel (`MailSite::header()`)
 - Strukturierte Content-Bereiche
-- Footer mit Hinweistext
+- Footer mit Hinweistext (Name des Issue Trackers und der Website)
 
 ### Automatisches Wrapping
 
-Der NotificationService erkennt automatisch, ob ein Template bereits HTML enthält:
-- Wenn `<!DOCTYPE html>` fehlt → Wrapping mit `getHtmlWrapper()`
-- Wenn bereits vollständiges HTML → Direkte Verwendung
+Beim Versand (`NotificationService::sendMail()` → `MailSite::wrap()`) wird erkannt, ob ein Template bereits ein
+vollständiges HTML-Dokument ist:
+- Ohne `<!DOCTYPE html>` bzw. `<html>` → Wrapping mit `getHtmlWrapper()`
+- Vollständiges HTML → direkte Verwendung; fehlt der Kopf der Website, wird er nach `<body>` eingefügt
 
 Dies ermöglicht sowohl:
 - HTML-Snippets (nur Body-Content)
@@ -140,29 +157,29 @@ Dies ermöglicht sowohl:
 
 ### Farben
 
-- **Primary Gradient**: #667eea → #764ba2
+- **Kopf, Überschriften, Schaltflächen**: #24405f
 - **Hintergrund**: #f4f4f4
 - **Content**: #ffffff
 - **Borders**: #e9ecef
 - **Text**: #333333
-- **Muted**: #6c757d
+- **Footer-Text**: #555555
 
-## Migration von Plain-Text
+## Verhalten bei Installation und Update
 
-Bei einem Update werden automatisch:
-1. Alte Plain-Text-Templates durch HTML-Templates ersetzt
-2. Templates in der Datenbank (`rex_issue_tracker_settings`) aktualisiert
-3. Platzhalter bleiben kompatibel
+- Installation und Update legen nur **fehlende** Vorlagen an; vorhandene, auch angepasste, bleiben unverändert
+- Ausnahmen: `{{affected_page}}` wird in unveränderte Standardvorlagen eingefügt, die Zeile mit `{{changed_by}}` in
+  gespeicherte Status-Vorlagen (siehe Platzhalter)
+- Eine Reinstallation setzt keine Vorlagen zurück; dafür gibt es **Zurücksetzen**
 
 ## Best Practices
 
 ### Template-Anpassungen
 
-1. **Inline-CSS verwenden** - Viele E-Mail-Clients unterstützen keine `<style>` Tags
+1. **Wichtige Farben inline setzen** - Manche E-Mail-Clients ignorieren `<style>`-Blöcke
 2. **Responsive Breakpoints** - max-width: 600px für Desktop, 100% für Mobile
 3. **Tabellen für Layout** - Wenn nötig (für sehr alte Clients)
 4. **Farbkontraste beachten** - Mindestens 4.5:1 für Lesbarkeit
-5. **Alt-Text bereitstellen** - Wird automatisch generiert via `strip_tags()`
+5. **Textfassung** - wird automatisch aus dem HTML erzeugt (`MailSite::text()`)
 
 ### Testen
 
@@ -178,19 +195,18 @@ Templates können angepasst werden für:
 - Corporate Design/CI
 - Andere Farbschemata
 - Zusätzliche Informationen
-- Andere Sprachen (über neue Template-Keys)
 
 ## Troubleshooting
 
 ### Templates werden nicht angezeigt
 - Prüfen ob `email_enabled` in Settings aktiviert ist
 - Datenbank-Tabelle `rex_issue_tracker_settings` prüfen
-- Fallback-Templates in `NotificationService::getDefaultTemplate()` überprüfen
+- Fehlt eine Vorlage in der Sprache des Empfängers, wird die deutsche genommen, sonst ein fest eingebauter Fallback
 
 ### HTML wird nicht gerendert
-- PHPMailer muss `isHTML(true)` gesetzt haben
-- Server-Mailkonfiguration prüfen
-- MIME-Type muss `text/html` sein
+- Der Issue Tracker setzt `isHTML(true)` und eine Textfassung; zeigt das Programm nur Text, liegt es meist an dessen
+  Einstellungen
+- Server-Mailkonfiguration bzw. PHPMailer-Einstellungen prüfen
 
 ### Platzhalter werden nicht ersetzt
 - Doppelte geschweifte Klammern verwenden: `{{key}}`
@@ -204,14 +220,15 @@ Templates können angepasst werden für:
 
 ## Sicherheit
 
-- **Keine Benutzereingaben in Templates** - Nur vordefinierte Platzhalter
-- **HTML-Escaping** bei Platzhalter-Ersetzung automatisch
+- **Nur Admins** können Vorlagen bearbeiten, testen und zurücksetzen (Formulare mit CSRF-Schutz)
+- **Beschreibung und Kommentar** (`{{issue_description}}`, `{{comment_text}}`): HTML wird entfernt und maskiert, danach
+  wird einfaches Markdown umgesetzt (fett, kursiv, Links nur mit http(s) und mailto, Zeilenumbrüche)
+- **Alle übrigen Platzhalter** (Titel, Namen, Kategorie, Status …) werden als Text eingesetzt; `{{affected_page}}` ist
+  fertiges HTML aus dem AddOn
 - **Deep-Links** mit Einmal-Tokens (30 Tage Gültigkeit)
-- **Keine sensiblen Daten** in E-Mail-Logs
 
 ## Support
 
 Bei Fragen oder Problemen:
 - GitHub Issues: [FriendsOfREDAXO/issue_tracker](https://github.com/FriendsOfREDAXO/issue_tracker)
-- REDAXO Slack: #addons
-- Forum: https://www.redaxo.org/forum/
+- REDAXO Slack

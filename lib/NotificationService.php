@@ -877,8 +877,8 @@ class NotificationService
             'recipient_name' => UiHelper::userName($recipient),
             'issue_id' => $issue->getId(),
             'issue_title' => $issue->getTitle(),
-            'old_status' => self::statusLabel($recipient, $oldStatus),
-            'new_status' => self::statusLabel($recipient, $newStatus),
+            'old_status' => self::statusLabel($recipient, $oldStatus, false),
+            'new_status' => self::statusLabel($recipient, $newStatus, false),
             'changed_by' => self::userName($recipient, $changedBy),
             'issue_url' => $url,
             'affected_page' => self::buildAffectedPageHtml($issue, $recipient),
@@ -899,11 +899,11 @@ class NotificationService
     }
 
     /**
-     * Name des Benutzers, der eine Änderung ausgelöst hat (Name, sonst Login; ohne Benutzer: „Unbekannt“), HTML-escaped.
+     * Name des Benutzers, der eine Änderung ausgelöst hat (Name, sonst Login; ohne Benutzer: „Unbekannt“) als Text.
      */
     private static function userName(rex_user $recipient, ?int $userId): string
     {
-        return rex_escape(UiHelper::userName(null !== $userId ? rex_user::get($userId) : null, self::text($recipient, 'unknown')));
+        return UiHelper::userName(null !== $userId ? rex_user::get($userId) : null, self::text($recipient, 'unknown'));
     }
 
     /**
@@ -974,9 +974,16 @@ class NotificationService
      */
     private static function replaceTemplatePlaceholders(string $template, array $data): string
     {
+        // Beschreibung/Kommentar werden als HTML aufbereitet, affected_page ist fertiges HTML; alle übrigen Werte als Text
+        $html = ['affected_page', 'issue_description', 'comment_text'];
+        foreach ($data as $key => $value) {
+            if (!in_array($key, $html, true)) {
+                $data[$key] = rex_escape((string) $value);
+            }
+        }
         $data = EmailTemplateService::formatRichTextFields($data);
         foreach ($data as $key => $value) {
-            $template = str_replace('{{' . $key . '}}', $value, $template);
+            $template = str_replace('{{' . $key . '}}', (string) $value, $template);
         }
         return $template;
     }
@@ -998,7 +1005,7 @@ class NotificationService
      */
     private static function subject(rex_user $user, string $key, string|int ...$args): string
     {
-        return rex_i18n::msgInLocale($key, 'en' === self::getRecipientLang($user) ? 'en_gb' : 'de_de', ...array_map('strval', $args));
+        return rex_i18n::rawMsgInLocale($key, 'en' === self::getRecipientLang($user) ? 'en_gb' : 'de_de', ...array_map('strval', $args));
     }
 
     /**

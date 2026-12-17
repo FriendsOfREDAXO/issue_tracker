@@ -40,11 +40,13 @@ Der Issue Tracker öffnet sich als eigene Ebene über dem Backend:
 
 Die Seitenleiste enthält:
 
-- **Themen**: Alle aktiven, Mir zugewiesen, Von mir erstellt, Beobachtet, Erwähnt, Überfällig und **Kürzlich erledigt** (in den letzten 7 Tagen erledigte Themen, mit grüner Zahl), darunter die Themen nach Status.
+- **Themen**: Alle aktiven, Mir zugewiesen, Von mir erstellt, Beobachtet, Erwähnt, Überfällig und **Kürzlich erledigt** (in den letzten 7 Tagen erledigte Themen), darunter die Themen nach Status. **Entwürfe** erscheint, sobald es Entwürfe gibt (siehe [Entwürfe](#entwürfe)).
 - **Nachrichten**: Posteingang und Gesendet.
 - **Projekte**: ein Ordner je Projekt; über **…** bearbeiten, Mitglieder verwalten oder archivieren. Archivierte Projekte stehen unter „Archiviert“.
 - **Wissen**: Wissenseinträge, nach Kategorie.
 - **Tags** und **Gespeicherte Filter**.
+
+Themen und Kommentare anderer, die seit Ihrem letzten Öffnen des Themas dazugekommen sind, tragen in der Liste die Kennzeichnung **Neu**; „Alle aktiven“ und die Projektordner zeigen ihre Anzahl. Beim Öffnen gilt das Thema als gelesen. Eigene Beiträge zählen nicht.
 
 Bereiche der Seitenleiste lassen sich auf- und zuklappen; der Issue Tracker merkt sich den Zustand und das zuletzt geöffnete Postfach. Der Knopf **Neu** legt an, was gerade passt (Thema, Thema im Projekt, Nachricht); über den Pfeil daneben erreichen Sie die weiteren Einträge (Neue Nachricht, Neuer Wissenseintrag, Rundschreiben senden, Neues Projekt – je nach Berechtigung). Das Zahnrad-Menü enthält Meine Benachrichtigungen, Einstellungen, Hilfe, Tastaturkürzel und die Schriftgröße.
 
@@ -66,11 +68,17 @@ Oben in der Liste wechseln Sie zwischen **Postfach** und **Tabelle**; die Wahl w
    - **Betroffene Seite**: optional einen Artikel über die Linkmap aus der Struktur wählen oder eine Adresse eingeben (https://… oder /pfad)
 3. Füllen Sie **Titel** und **Beschreibung** aus (Markdown wird unterstützt) und hängen Sie bei Bedarf Dateien an – auch per Ziehen in das Fenster.
 4. Privat, AddOn, Version, Domains und YForm-Tabellen liegen unter **Weitere Angaben**.
-5. Klicken Sie auf **Thema erstellen**.
+5. Klicken Sie auf **Thema erstellen** – oder auf **Als Entwurf speichern** (siehe unten).
+
+Bei **Domains** stehen die Domains zur Auswahl, deren Kategorie Sie in der Struktur bearbeiten dürfen (Domains ohne eigene Kategorie nur mit Zugriff auf die ganze Struktur; Admins und Issue-Manager sehen alle). Bei **YForm-Tabellen** stehen die Tabellen, die Sie bearbeiten dürfen.
 
 Ungültige Adressen werden direkt am Feld gemeldet; **Keine Seite** entfernt Artikel und Adresse wieder. Im Lesebereich erscheint die betroffene Seite mit den Links **Seite ansehen** (Frontend) und **Bearbeiten** (Inhalt im Backend, bei entsprechenden Rechten). Auch E-Mail-Benachrichtigungen, der PDF- und der CSV-Export nennen die betroffene Seite.
 
 Wer das Formular mit ungespeicherten Eingaben verlässt (z. B. über **Abbrechen** oder **Schließen**), wird vorher gefragt. Nach dem Speichern bestätigt eine kurze Einblendung, dass das Thema angelegt bzw. geändert wurde.
+
+### Entwürfe
+
+**Als Entwurf speichern** legt das Thema an, ohne jemanden zu benachrichtigen. Ein Entwurf ist nur für Sie und für Administratoren sichtbar (Postfach **Entwürfe**) und erscheint sonst nirgends – nicht in Listen, Zählern, Wissen, Exporten oder Reviews. Eine Zuständigkeit ist für den Entwurf noch nicht nötig. **Veröffentlichen** (in der Ansicht oder im Formular) macht ihn für alle sichtbar, wahlweise mit den üblichen E-Mails oder ohne. Das Anlegedatum wird dabei auf den Zeitpunkt der Veröffentlichung gesetzt.
 
 ### Im Lesebereich arbeiten
 
@@ -87,7 +95,7 @@ Ein Klick auf ein Thema in der Liste öffnet es im Lesebereich. Dort ändern Sie
 ### Antworten und Kommentare
 
 - Schreiben Sie Ihre Antwort unten im Lesebereich oder über **Antworten** in der Symbolleiste. Markdown, Dateianhänge und @-Erwähnungen werden unterstützt.
-- **Antworten und erledigen** markiert das Thema mit dieser Antwort als erledigt (eine gemeinsame E-Mail).
+- **Status** neben dem Knopf zum Senden: „unverändert“ oder ein anderer Status – auch für bereits erledigte Themen. Antwort und Statuswechsel gehen in einer gemeinsamen E-Mail raus. Die Auswahl sehen alle, die das Thema bearbeiten dürfen.
 - **Interner Kommentar** (nur Admins): nur für Admins und Manager sichtbar.
 - An einem Kommentar: **Antworten** (Antwort darunter), **Bearbeiten** (eigene Kommentare, Admins alle), **Anheften** und **Als Lösung markieren** (Ersteller des Themas und Admins), **Löschen** (Admins, mit Rückfrage).
 
@@ -114,7 +122,7 @@ Ein Klick auf ein Thema in der Liste öffnet es im Lesebereich. Dort ändern Sie
 
 Admins und Issue-Manager können auf ein Thema aufmerksam machen: Thema öffnen, **Hinweis nach dem Login** aufklappen, Titel und Text eintragen, „Hinweis anzeigen“ ankreuzen, speichern.
 
-Alle Backend-Benutzer sehen den Hinweis einmal in einem Fenster, sobald sie das Backend öffnen. „Zum Thema“ führt direkt hierher. Am Thema steht, wie viele ihn schon gesehen haben.
+Optional legen Sie ein Enddatum fest und wählen unter **Nur für Rollen** die Rollen, die den Hinweis sehen sollen. Ohne Auswahl sehen ihn alle Backend-Benutzer – einmal in einem Fenster, sobald sie das Backend öffnen. „Zum Thema“ führt direkt hierher. Am Thema steht, wie viele ihn schon gesehen haben. Bei einem Entwurf erscheint der Hinweis erst nach der Veröffentlichung.
 
 ## Erneut per E-Mail senden
 
@@ -138,6 +146,7 @@ Projekte bündeln Themen. Jedes Projekt ist ein Ordner in der Seitenleiste.
 - **Bearbeiten und Mitglieder**: über **…** am Projektordner. Mitglieder erhalten eine Rolle (Owner, Mitglied, Beobachter).
 - **Archivieren**: über **…** am Projektordner (mit Rückfrage). Archivierte Projekte bleiben erhalten und stehen unter „Archiviert“.
 - **Löschen**: unten auf der Seite „Projekt bearbeiten“ (mit Rückfrage). Die Themen bleiben erhalten und verlieren nur die Zuordnung.
+- **Eigenes Postfach** (unter „Erweitert“ im Projektformular): Die Themen des Projekts stehen dann nur im Projektordner – nicht unter „Alle aktiven“, „Mir zugewiesen“, Status, Tags und in den übrigen Zählern. Die Suche, Erwähnungen und Entwürfe finden sie weiter. Gedacht etwa für Eingänge von außen.
 - Sie sehen nur Projekte, denen Sie als Mitglied zugeordnet sind; Admins sehen alle. Bearbeiten, archivieren und löschen dürfen Owner des Projekts und Admins.
 
 ---
@@ -167,7 +176,9 @@ Mit Nachrichten schreiben sich Benutzer direkt, ohne Thema.
 Mit dem Review kommentieren Sie die Website direkt dort, wo Ihnen etwas auffällt – zur ganzen Seite oder zu einem
 einzelnen Element. Jede Anmerkung wird ein Thema im Issue Tracker.
 
-### Runde anlegen (Admins und Issue-Manager)
+### Runde anlegen
+
+Runden anlegen dürfen Admins, Issue-Manager und Benutzer mit dem Recht `issue_tracker[reviews]`. Admins und Issue-Manager verwalten alle Runden, alle anderen nur die selbst angelegten; Runden anderer sehen sie nicht.
 
 1. **Reviews** in der Kopfleiste des Issue Trackers → **Neue Review-Runde**
 2. Titel, Hinweise für die Teilnehmenden, Projekt, Zuständigkeit, Kategorie, Seiten (leer = ganze Website),
@@ -175,8 +186,9 @@ einzelnen Element. Jede Anmerkung wird ein Thema im Issue Tracker.
 3. In der Runde **Gäste einladen** (Name, E-Mail, optional eine persönliche Nachricht) oder **Backend-Benutzer
    hinzufügen**
 4. Je Gast: **Erneut einladen**, **Link erzeugen** (wird nur einmal angezeigt), **Mails an/aus**, **Sperren**
-5. **Übersicht drucken** zeigt alle offenen Anmerkungen der Runde mit Bildschirmausschnitt und Nummer, nach Seiten
-   geordnet – zum Drucken oder als PDF speichern
+5. **Übersicht drucken** zeigt alle offenen Anmerkungen der Runde mit Bildschirmausschnitt, Nummer und Text, nach Seiten
+   geordnet – zum Drucken oder über den Druckdialog als PDF speichern (A4 quer). Die Nummern sind die der Marker auf
+   der Website; Antworten, interne Kommentare und erledigte Anmerkungen stehen nicht darin
 
 ### Kommentieren
 
@@ -186,6 +198,7 @@ einzelnen Element. Jede Anmerkung wird ein Thema im Issue Tracker.
 - Art wählen (Anmerkung, Wunsch, Fehler, Frage), Text schreiben – die erste Zeile wird zum Titel –, optional
   **Bildschirmausschnitt anhängen**, **Absenden**
 - **Anmerkungen** zeigt die Liste dieser Seite oder aller Seiten der Runde; Marker auf der Seite öffnen die Diskussion
+- Der Bildschirmausschnitt entsteht im Browser. Dauert er länger als 45 Sekunden, geht die Anmerkung ohne Bild raus
 
 ### Die Leiste
 
@@ -210,7 +223,7 @@ Gäste nie.
 - Filter bleiben erhalten, wenn Sie ein Thema öffnen und zurückkehren.
 - **Filter speichern**: in der Seitenleiste unter **Gespeicherte Filter** → **Filter speichern**, Namen eingeben, optional als Standard. Über **…** am gespeicherten Filter legen Sie ihn als Standard fest oder löschen ihn (mit Rückfrage).
 - **Lange Listen**: Das Postfach zeigt zunächst 50 Einträge; **Weitere laden** hängt die nächsten 50 an, Auswahl und Scrollposition bleiben erhalten.
-- **Export** (Download-Symbol): **Als CSV exportieren** und – wenn das AddOn PdfOut installiert ist – **Als PDF exportieren**. Beide berücksichtigen die aktuellen Filter und enthalten nur Themen, die Sie sehen dürfen.
+- **Export** (Download-Symbol): **Als CSV exportieren** und – wenn das AddOn PdfOut installiert ist – **Als PDF exportieren**. Beide berücksichtigen die aktuellen Filter und enthalten nur Themen, die Sie sehen dürfen. Der CSV-Export ist nur im Backend und nur mit dem Recht `issue_tracker[]` abrufbar.
 
 ---
 
@@ -228,6 +241,8 @@ Unter Zahnrad-Menü → **Meine Benachrichtigungen** legt jeder Benutzer fest, w
 
 - neue Themen, neue Kommentare, Status-Änderungen, Zuweisungen, Erwähnungen, private Nachrichten
 - optional den vollständigen Nachrichtentext in der E-Mail
+
+Die E-Mails kommen in der Sprache, die in Ihrem REDAXO-Profil eingestellt ist (Deutsch oder Englisch). Die Mail zur Status-Änderung nennt, wer den Status geändert hat.
 
 Ist in Ihrem REDAXO-Profil keine E-Mail-Adresse hinterlegt, können Sie sie dort direkt eintragen.
 
@@ -276,10 +291,11 @@ Eine Übersicht aller Tastenkürzel öffnet die Taste **?** oder das Zahnrad-Men
 
 | Recht | Möglichkeiten |
 |-------|---------------|
-| issue_tracker[] | Issue Tracker öffnen, Themen lesen, Nachrichten |
-| issue_tracker[issuer] | Themen erstellen und kommentieren, eigene und zugewiesene Themen bearbeiten |
-| issue_tracker[issue_manager] | Alle Themen bearbeiten und löschen, Wissen pflegen, Projekte anlegen, interne Kommentare und Verlauf sehen |
-| Admin | Vollzugriff inkl. Einstellungen, private Themen, Rundschreiben |
+| issue_tracker[] | Issue Tracker öffnen, Themen lesen, erstellen und kommentieren, eigene und zugewiesene Themen bearbeiten, Nachrichten, Export. Voraussetzung für die weiteren Rechte |
+| issue_tracker[issuer] | schaltet derzeit nichts zusätzlich frei |
+| issue_tracker[issue_manager] | Alle Themen bearbeiten und löschen, private Themen sehen, Wissen pflegen, Projekte anlegen, interne Kommentare und Verlauf sehen, Hinweis nach dem Login, alle Review-Runden verwalten |
+| issue_tracker[reviews] | Review-Runden anlegen und die eigenen verwalten (Teilnehmende und Gäste einladen, Links verschicken, Zugänge sperren) |
+| Admin | Vollzugriff inkl. Einstellungen, Tags, private Themen anlegen, interne Kommentare schreiben, Rundschreiben, Erneut per E-Mail senden |
 
 ---
 
