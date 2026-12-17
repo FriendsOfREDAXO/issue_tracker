@@ -156,5 +156,6 @@ final class Frontend
         'new_title', 'element', 'page_only', 'kind', 'text', 'text_hint', 'screenshot', 'send', 'cancel', 'close',
         'reply', 'reply_send', 'sent', 'error', 'show', 'changed', 'gone', 'done', 'agency', 'you', 'move', 'dock_top',
         'dock_bottom', 'hide', 'show_bar', 'round', 'end', 'end_confirm_guest', 'end_confirm_user', 'open_backend', 'section', 'markers', 'capturing', 'other_page',
+        'signed_in', 'switched', 'link_ignored',
     ];
 }

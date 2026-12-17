@@ -24,6 +24,7 @@ final class Reviewer
     public const COOKIE = 'it_review';
     /** Backend-Benutzer haben den Review-Modus beendet (bis „Im Frontend öffnen“ ?it_review=on) */
     public const OFF_COOKIE = 'it_review_off';
+    public const NOTICE_COOKIE = 'it_review_notice';
 
     /** @var list<Round> */
     public array $rounds = [];
@@ -57,8 +58,15 @@ final class Reviewer
 
     private static function resolve(): ?self
     {
-        // Gast über Cookie
+        // Gast über Cookie – außer jemand ist im Backend angemeldet (die eigene Anmeldung hat Vorrang)
         $cookie = rex_request::cookie(self::COOKIE, 'string', '');
+        if ('' !== $cookie) {
+            $backendUser = rex::isBackend() ? rex::getUser() : rex_backend_login::createUser();
+            if (null !== $backendUser && ($backendUser->isAdmin() || $backendUser->hasPerm('issue_tracker[]'))) {
+                self::clearCookie();
+                $cookie = '';
+            }
+        }
         if ('' !== $cookie) {
             $linkId = Links::linkIdFromCookie($cookie);
             $hit = $linkId > 0 ? Links::resolveId($linkId) : null;
@@ -107,7 +115,20 @@ final class Reviewer
         }
         $hit = Links::resolve($token);
         if (null !== $hit) {
-            self::setCookie(Links::cookieValue($hit['link_id']));
+            // Im Backend angemeldet (mit Zugang zum Issue Tracker): eigene Anmeldung behalten, Gast-Link nicht einlösen –
+            // sonst würde ein fremder Link still die Identität wechseln
+            $user = rex_backend_login::createUser();
+            if (null !== $user && ($user->isAdmin() || $user->hasPerm('issue_tracker[]'))) {
+                self::notice('backend');
+            } else {
+                // Wechsel von einem anderen Gast: einmal anzeigen, als wer man jetzt angemeldet ist
+                $previous = Links::linkIdFromCookie(rex_request::cookie(self::COOKIE, 'string', ''));
+                $before = $previous > 0 ? Links::resolveId($previous) : null;
+                if (null !== $before && $before['participant']->id !== $hit['participant']->id) {
+                    self::notice('switched');
+                }
+                self::setCookie(Links::cookieValue($hit['link_id']));
+            }
         }
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
         $target = (string) preg_replace('/([?&])' . Links::PARAM . '=[^&#]*(&|$)/', '$1', $uri);
@@ -134,6 +155,12 @@ final class Reviewer
             setcookie(self::OFF_COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
         }
         $_COOKIE[self::OFF_COOKIE] = '';
+    }
+
+    /** Einmaliger Hinweis für die Leiste (liest und löscht it-review.js) */
+    private static function notice(string $value): void
+    {
+        setcookie(self::NOTICE_COOKIE, $value, ['expires' => time() + 300, 'path' => '/', 'secure' => rex_request::isHttps(), 'samesite' => 'Lax']);
     }
 
     private static function setCookie(string $value): void
