@@ -331,6 +331,7 @@ if (rex_post('add_comment', 'int', 0) === 1) {
                         
                         // Upload-Verzeichnis
                         $uploadDir = rex_path::addonData('issue_tracker', 'attachments/');
+                        rex_dir::create($uploadDir); // fehlt in einem neuen, geteilten Ordner
                         $targetPath = $uploadDir . $uniqueFilename;
                         
                         // Datei verschieben

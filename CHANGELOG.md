@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [Unveröffentlicht]
+
+### Neu
+- **Hinweis bei Deployment mit ydeploy:** Liegt der Ordner der Anhänge auf einer ausgelieferten Website im Release, wären Anhänge und Bildschirmausschnitte nach dem nächsten Deployment weg. Admins sehen das jetzt unter „Reviews“ und in den Einstellungen, mit der passenden Zeile für `shared_dirs` in `deploy.php`.
+
+### Behoben
+- **Anhänge an Themen und Antworten** gingen ohne Meldung verloren, wenn der Ordner `attachments` fehlte, zum Beispiel in einem neuen geteilten Ordner. Er wird jetzt beim Hochladen angelegt.
+
 ## [3.10.0] – 2026-12-15
 
 ### Neu

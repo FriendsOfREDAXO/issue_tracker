@@ -254,6 +254,7 @@ if (rex_post('save', 'int', 0) === 1 && \FriendsOfREDAXO\IssueTracker\UiHelper::
                     
                     // Upload-Verzeichnis
                     $uploadDir = rex_path::addonData('issue_tracker', 'attachments/');
+                    rex_dir::create($uploadDir); // fehlt in einem neuen, geteilten Ordner
                     $targetPath = $uploadDir . $uniqueFilename;
                     
                     // Datei verschieben

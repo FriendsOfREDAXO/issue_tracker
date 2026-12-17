@@ -129,7 +129,7 @@ if ('saved' === $msg) {
 } elseif ('deleted' === $msg) {
     $message .= rex_view::success($package->i18n('issue_tracker_review_round_deleted'));
 }
-echo $message;
+echo UiHelper::deployWarning() . $message;
 
 $csrf = UiHelper::csrf()->getHiddenField();
 $users = [];

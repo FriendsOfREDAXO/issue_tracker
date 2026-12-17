@@ -161,6 +161,7 @@ issue_tracker_email_from_name = Absender-Name
 issue_tracker_email_from_address = Absender-E-Mail
 issue_tracker_email_from_address_help = Leer lassen, um die Absender-Adresse aus der PHPMailer-Konfiguration (System > PHPMailer) zu verwenden.
 issue_tracker_settings_saved = Einstellungen wurden gespeichert
+issue_tracker_deploy_warning = Anhänge und Bildschirmausschnitte fehlen nach dem nächsten Deployment mit ydeploy, weil ihr Ordner nicht zwischen den Releases geteilt wird. Bitte diese Zeile in deploy.php unter shared_dirs ergänzen und vorhandene Dateien vor dem Deployment auf dem Server nach „{0}“ kopieren (samt Unterordner „attachments“):
 issue_tracker_settings_general = Allgemein
 issue_tracker_email_templates = E-Mail-Templates
 issue_tracker_email_templates_help = Hier können Sie die E-Mail-Templates in Deutsch und Englisch anpassen
