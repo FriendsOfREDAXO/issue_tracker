@@ -398,8 +398,7 @@ $tagApiUrl = PermissionService::canManageTags() ? rex_url::backendPage('issue_tr
                                     if ($user->isAdmin() || $user->hasPerm('issue_tracker[issue_manager]')) {
                                         $hasDomainAccess = true;
                                     } else {
-                                        $complexPerm = $user->getComplexPerm('structure_mountpoints');
-                                        $hasDomainAccess = $complexPerm && $complexPerm->hasPerm($domain->getMountId());
+                                        $hasDomainAccess = \FriendsOfREDAXO\IssueTracker\PermissionService::hasMountAccess($user, (int) $domain->getMountId());
                                     }
                                 }
                                 if (!$hasDomainAccess) continue;
@@ -422,7 +421,7 @@ $tagApiUrl = PermissionService::canManageTags() ? rex_url::backendPage('issue_tr
                             foreach (rex_yform_manager_table::getAll() as $yTable):
                                 // Rechteprüfung: Admin oder User hat Tabellen-Berechtigung
                                 $tableName = $yTable->getTableName();
-                                $hasAccess = $user->isAdmin() || $user->getComplexPerm('yform_manager_table_edit')->hasPerm($tableName);
+                                $hasAccess = $user->isAdmin() || (($tablePerm = $user->getComplexPerm('yform_manager_table_edit')) instanceof rex_yform_manager_table_perm_edit && $tablePerm->hasPerm($tableName));
                                 if (!$hasAccess) continue;
                             ?>
                             <option value="<?= rex_escape($tableName) ?>" <?= in_array($tableName, $selectedYformTables, true) ? 'selected' : '' ?>><?= rex_escape(rex_i18n::translate($yTable->getName())) ?></option>

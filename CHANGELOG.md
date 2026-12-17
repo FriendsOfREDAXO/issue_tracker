@@ -2,18 +2,28 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
-## [Unveröffentlicht]
+## [3.11.0] – 2026-12-17
+
+Vielen Dank an Yves Torres (@ynamite) für die Druckübersicht, den ydeploy-Hinweis und die Fixes an den Bildschirmausschnitten und der Deinstallation.
 
 ### Neu
-- **Review-Runde als Übersicht drucken:** „Übersicht drucken“ in der Runde öffnet alle offenen Anmerkungen mit Bildschirmausschnitt, Nummer und Text, nach Seiten geordnet. Über den Druckdialog des Browsers lässt sich die Seite als PDF speichern (A4 quer). Die Nummern sind die der Marker auf der Website; Antworten, interne Kommentare und erledigte Anmerkungen fehlen.
+- **Review-Runde als Übersicht drucken:** „Übersicht drucken“ in der Runde öffnet alle offenen Anmerkungen mit Bildschirmausschnitt, Nummer und Text, nach Seiten geordnet. Über den Druckdialog des Browsers lässt sich die Seite als PDF speichern (A4 quer). Die Nummern sind die der Marker auf der Website; Antworten, interne Kommentare und erledigte Anmerkungen fehlen. (@ynamite)
+- **Hinweis bei Deployment mit ydeploy:** Liegt der Ordner der Anhänge auf einer ausgelieferten Website im Release, wären Anhänge und Bildschirmausschnitte nach dem nächsten Deployment weg. Admins sehen das jetzt unter „Reviews“ und in den Einstellungen, mit der passenden Zeile für `shared_dirs` in `deploy.php`. (@ynamite)
+
+### Sicherheit
+- **CSV-Export nur mit Recht für den Issue Tracker:** Der Export prüfte nur, ob jemand im Backend angemeldet ist. Backend-Benutzer ohne Zugriff auf den Issue Tracker konnten so über die Adresse alle nicht privaten Themen als CSV laden. Jetzt gilt dasselbe Recht wie für die Themenliste, und der Export ist nur noch im Backend aufrufbar.
 
 ### Behoben
+- **Domains im Themenformular:** Redakteure ohne Admin- oder Issue-Manager-Recht bekamen nie eine Domain zur Auswahl, weil eine nicht vorhandene Berechtigung abgefragt wurde. Jetzt zählt das Strukturrecht: Domains, deren Kategorie der Benutzer bearbeiten darf; Domains ohne eigene Kategorie nur mit Zugriff auf die ganze Struktur. `PermissionService::hasDomainAccess()` prüft ebenso, neu ist `PermissionService::hasMountAccess()`.
 - **Review-Leiste unter strenger Content Security Policy:** Das Skript der Leiste trägt jetzt die Nonce von REDAXO (`rex_response::getNonce()`). Auf Websites mit `'strict-dynamic'` oder reiner Nonce-Regel in `script-src` hat der Browser es bisher blockiert.
-- **Bildschirmausschnitte im Review:** Auf Websites mit Alpine.js blieb das Bild weiß, bei `<picture>` mit `<source>` fehlte das Foto. Karten mit WebGL (z. B. MapLibre) erscheinen jetzt ebenfalls im Bild.
-- **Anmerkung blieb beim Absenden hängen:** Videos, die nicht von selbst laden (z. B. `preload="none"`), hielten die Aufnahme endlos an. Im Bild erscheint jetzt das aktuelle Videobild oder das Poster. Dauert eine Aufnahme länger als 45 Sekunden, geht die Anmerkung ohne Bild raus.
-- **Deinstallation:** `uninstall.php` entfernt jetzt auch die Tabellen für Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung. Sie blieben bisher in der Datenbank stehen.
-- **Hinweis bei Deployment mit ydeploy:** Liegt der Ordner der Anhänge auf einer ausgelieferten Website im Release, wären Anhänge und Bildschirmausschnitte nach dem nächsten Deployment weg. Admins sehen das jetzt unter „Reviews“ und in den Einstellungen, mit der passenden Zeile für `shared_dirs` in `deploy.php`.
-- **Anhänge an Themen und Antworten** gingen ohne Meldung verloren, wenn der Ordner `attachments` fehlte, zum Beispiel in einem neuen geteilten Ordner. Er wird jetzt beim Hochladen angelegt.
+- **Bildschirmausschnitte im Review:** Auf Websites mit Alpine.js blieb das Bild weiß, bei `<picture>` mit `<source>` fehlte das Foto. Karten mit WebGL (z. B. MapLibre) erscheinen jetzt ebenfalls im Bild. (@ynamite)
+- **Anmerkung blieb beim Absenden hängen:** Videos, die nicht von selbst laden (z. B. `preload="none"`), hielten die Aufnahme endlos an. Im Bild erscheint jetzt das aktuelle Videobild oder das Poster. Dauert eine Aufnahme länger als 45 Sekunden, geht die Anmerkung ohne Bild raus. (@ynamite)
+- **Anhänge an Themen und Antworten** gingen ohne Meldung verloren, wenn der Ordner `attachments` fehlte, zum Beispiel in einem neuen geteilten Ordner. Er wird jetzt beim Hochladen angelegt. (@ynamite)
+- **Deinstallation:** `uninstall.php` entfernt jetzt auch die Tabellen für Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung. Sie blieben bisher in der Datenbank stehen. (@ynamite)
+- Statistik-API: Fehlerantworten senden den HTTP-Status jetzt vollständig (z. B. „401 Unauthorized“).
+
+### Geändert
+- Statische Analyse (rexstan, Stufe 5) bereinigt: E-Mail-Vorlagen speichern ohne Vergleich eines Objekts mit einer Zahl, Kategorien in den Einstellungen werden typsicher gefiltert, Spalten-Standardwert als Text. Nicht mehr genutzte interne Methode `NotificationService::getUsersForNotification()` entfernt.
 
 ## [3.10.0] – 2026-12-15
 
