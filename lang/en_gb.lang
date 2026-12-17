@@ -161,6 +161,7 @@ issue_tracker_email_from_name = Sender Name
 issue_tracker_email_from_address = Sender Email
 issue_tracker_email_from_address_help = Leave empty to use the sender address from the PHPMailer configuration (System > PHPMailer).
 issue_tracker_settings_saved = Settings were saved
+issue_tracker_deploy_warning = Attachments and screenshots will be missing after the next deployment with ydeploy because their folder is not shared between releases. Please add this line to shared_dirs in deploy.php and copy existing files to “{0}” on the server before deploying (including the “attachments” subfolder):
 issue_tracker_settings_general = General
 issue_tracker_email_templates = Email Templates
 issue_tracker_email_templates_help = Here you can customize the email templates in German and English

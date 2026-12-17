@@ -17,6 +17,7 @@ if (!PermissionService::canManageSettings()) {
 }
 
 echo \FriendsOfREDAXO\IssueTracker\UiHelper::settingsStart('general');
+echo \FriendsOfREDAXO\IssueTracker\UiHelper::deployWarning();
 
 $func = rex_request('func', 'string', '');
 

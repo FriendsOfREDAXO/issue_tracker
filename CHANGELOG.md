@@ -12,6 +12,8 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 - **Bildschirmausschnitte im Review:** Auf Websites mit Alpine.js blieb das Bild weiß, bei `<picture>` mit `<source>` fehlte das Foto. Karten mit WebGL (z. B. MapLibre) erscheinen jetzt ebenfalls im Bild.
 - **Anmerkung blieb beim Absenden hängen:** Videos, die nicht von selbst laden (z. B. `preload="none"`), hielten die Aufnahme endlos an. Im Bild erscheint jetzt das aktuelle Videobild oder das Poster. Dauert eine Aufnahme länger als 45 Sekunden, geht die Anmerkung ohne Bild raus.
 - **Deinstallation:** `uninstall.php` entfernt jetzt auch die Tabellen für Beobachter, Erinnerungen, Erwähnungen und Zeiterfassung. Sie blieben bisher in der Datenbank stehen.
+- **Hinweis bei Deployment mit ydeploy:** Liegt der Ordner der Anhänge auf einer ausgelieferten Website im Release, wären Anhänge und Bildschirmausschnitte nach dem nächsten Deployment weg. Admins sehen das jetzt unter „Reviews“ und in den Einstellungen, mit der passenden Zeile für `shared_dirs` in `deploy.php`.
+- **Anhänge an Themen und Antworten** gingen ohne Meldung verloren, wenn der Ordner `attachments` fehlte, zum Beispiel in einem neuen geteilten Ordner. Er wird jetzt beim Hochladen angelegt.
 
 ## [3.10.0] – 2026-12-15
 

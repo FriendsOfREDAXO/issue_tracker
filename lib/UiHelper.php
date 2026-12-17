@@ -222,6 +222,26 @@ final class UiHelper
         return '</div>';
     }
 
+    /**
+     * Warnung für Admins, wenn die Website mit ydeploy ausgeliefert wurde und der Ordner der Anhänge im Release liegt:
+     * Das nächste Deployment beginnt mit einem leeren Ordner, wenn er nicht in shared_dirs steht.
+     */
+    public static function deployWarning(): string
+    {
+        if (!\rex::getUser()?->isAdmin() || !\rex_addon::get('ydeploy')->isAvailable() || !\rex_ydeploy::factory()->isDeployed()) {
+            return '';
+        }
+        // realpath löst die Symlinks von ydeploy auf; fehlt der Ordner noch, zählt der nächste vorhandene darüber
+        $dir = \rex_path::addonData('issue_tracker', 'attachments');
+        while (!is_dir($dir) && dirname($dir) !== $dir) {
+            $dir = dirname($dir);
+        }
+        if (!str_starts_with(realpath($dir) . '/', rtrim((string) realpath(\rex_path::base()), '/') . '/')) {
+            return '';
+        }
+        return \rex_view::warning(rex_i18n::msg('issue_tracker_deploy_warning', 'shared/' . rtrim(\rex_path::relative(\rex_path::addonData('issue_tracker')), '/')) . '<br><code>\'{{data_dir}}/addons/issue_tracker\',</code>');
+    }
+
     /** Eine Zeile: Beschriftung links, Bedienelement rechts ($controlHtml ist fertiges HTML, $help Rohtext) */
     public static function row(string $label, string $controlHtml, string $help = '', string $forId = '', bool $stack = false): string
     {

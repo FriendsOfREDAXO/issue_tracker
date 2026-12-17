@@ -206,6 +206,25 @@ das zur vorherigen Seite zurückführt. Erreichbar über den Menüpunkt und die 
 Bei der Installation werden die Media-Manager-Typen `issue_tracker_attachment` (Anhänge) und
 `issue_tracker_thumbnail` (Vorschaubilder) angelegt, siehe [MEDIA_MANAGER.md](MEDIA_MANAGER.md).
 
+**Deployment mit ydeploy:** Anhänge und Bildschirmausschnitte liegen im Data-Ordner des AddOns. Damit sie ein Deployment
+überstehen, gehört er in `deploy.php` zu den geteilten Ordnern. Fehlt der Eintrag auf einer ausgelieferten Website, weist
+das AddOn Admins unter **Reviews** und **Einstellungen** darauf hin.
+
+```php
+add('shared_dirs', [
+    '{{data_dir}}/addons/issue_tracker',
+]);
+```
+
+Sind auf dem Server schon Dateien vorhanden, müssen sie **vor** dem nächsten Deployment in den geteilten Ordner kopiert
+werden, denn ydeploy übernimmt sie nicht aus dem laufenden Release. Im Deployment-Ordner auf dem Server (bei einer
+klassischen Installation heißt der Data-Ordner `redaxo/data`, sonst zum Beispiel `var/data`):
+
+```bash
+mkdir -p shared/redaxo/data/addons
+cp -R current/redaxo/data/addons/issue_tracker shared/redaxo/data/addons/
+```
+
 ### Berechtigungen
 
 | Recht | Was es erlaubt |
