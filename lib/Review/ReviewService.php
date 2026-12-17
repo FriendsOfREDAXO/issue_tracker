@@ -97,8 +97,12 @@ final class ReviewService
         if (null !== $article) {
             $issue->setAffectedArticle($article->getId(), $article->getClangId());
         }
-        $url = (string) ($data['url'] ?? '');
-        if ('' !== $url && Issue::isValidAffectedUrl($url)) {
+        // Nur http(s)-Adressen oder Pfade speichern (keine javascript:/data:-Adressen aus dem Browser)
+        $url = trim((string) ($data['url'] ?? ''));
+        if (!Issue::isValidAffectedUrl($url)) {
+            $url = '';
+        }
+        if ('' !== $url) {
             $issue->setAffectedUrl(mb_substr($url, 0, 500));
         }
         $issue->setCreatedBy($reviewer->isGuest() ? 0 : (int) $reviewer->user?->getId());
@@ -231,7 +235,7 @@ final class ReviewService
                 'author' => $issue->getAuthorName('?'),
                 'own' => self::isOwn($reviewer, (int) $row['created_by'], (int) $row['guest_id']),
                 'created' => self::date((string) $row['issue_created']),
-                'page' => ['path' => (string) $row['path'], 'url' => (string) ($row['url'] ?? ''), 'title' => (string) ($row['page_title'] ?? '')],
+                'page' => ['path' => (string) $row['path'], 'url' => Issue::isValidAffectedUrl((string) ($row['url'] ?? '')) ? (string) ($row['url'] ?? '') : '', 'title' => (string) ($row['page_title'] ?? '')],
                 'anchor' => [
                     'slice' => $sliceId,
                     'selector' => (string) ($row['selector'] ?? ''),

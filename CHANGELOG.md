@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [3.11.1] – 2026-12-17
+
+### Geändert
+- **Dokumentation auf den aktuellen Stand gebracht:** README, Handbuch, Installation, API, E-Mail-Vorlagen und Media Manager gegen den Code geprüft und korrigiert – u. a. vollständige Rechtetabelle mit `issue_tracker[reviews]`, Review-Runden, Druckübersicht, „Neu“-Kennzeichnung, Entwürfe, eigenes Postfach, Statusauswahl am Antwortformular, CSV-Export, Domainauswahl, alle Platzhalter und Mail-Typen, Tabellen- und Klassenliste, Standardwerte nach der Installation.
+
 ## [3.11.0] – 2026-12-17
 
 Vielen Dank an Yves Torres (@ynamite) für die Druckübersicht, den ydeploy-Hinweis und die Fixes an den Bildschirmausschnitten und der Deinstallation.
