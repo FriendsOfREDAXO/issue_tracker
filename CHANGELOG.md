@@ -16,6 +16,7 @@ Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 - **Review:** Gäste sehen bei anderen Gästen nur den Namen (sonst „Gast“), bei Backend-Benutzern ohne Namen „Agentur“. Wieder öffnen durch eine Antwort nur bei eigenen Anmerkungen. Links in Gast-Mails führen nur auf Seiten der Website (mit https).
 - **Review – persönliche Links:** Pro Gast bleiben nur die drei neuesten Links (und der zuletzt benutzte) gültig. Links aus Benachrichtigungen gelten 7 Tage, Einladungen und kopierte Links weiter 30 Tage.
 - **Review – Anmeldung:** Wer im Backend angemeldet ist, bleibt beim Öffnen eines Gast-Links er selbst (kurzer Hinweis „Gast-Link nicht verwendet“); ein Gast-Cookie gilt dann nicht. Beim Wechsel zwischen zwei Gast-Links erscheint kurz mittig, als wer man jetzt angemeldet ist. Ein kleiner Kreis mit Initialen neben „Review“ und die erste Zeile im Menü nennen die eigene Anmeldung.
+- **Review – E-Mails an Gäste:** Unter dem Knopf steht ein deutlicher Hinweis, dass der Link persönlich ist und nie weitergegeben werden darf (auch nicht durch Weiterleiten der E-Mail), mit Gültigkeitsdatum – in der Einladung und in jeder Benachrichtigung.
 - **Statistik-API:** Die letzten Themen enthalten keine privaten Themen und keine Themen privater Projekte.
 - **Gelöschte Themen** entfernen ihre Anhänge (Dateien) und Review-Anker.
 - **Sicherung:** enthält jetzt die Projekteinstellungen (privat, eigenes Postfach, Status, Farbe, Fälligkeit) und stellt sie wieder her.

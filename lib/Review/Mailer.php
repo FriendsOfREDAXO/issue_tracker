@@ -35,7 +35,7 @@ final class Mailer
             . ('' !== trim($round->description) ? '<p>' . nl2br(rex_escape(trim($round->description))) . '</p>' : '')
             . '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_howto')) . '</p>'
             . self::button($url, rex_i18n::msg('issue_tracker_review_mail_open'))
-            . '<p style="color:#666;font-size:12px;">' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_personal', null !== $round->expiresAt ? $round->expiresAt->format('d.m.Y') : date('d.m.Y', time() + 86400 * Links::DEFAULT_DAYS))) . '</p>';
+            . self::personal($round, Links::DEFAULT_DAYS);
         $ok = NotificationService::sendMail($participant->email, rex_i18n::rawMsg('issue_tracker_review_mail_invite_subject', $round->title), $body);
         if ($ok) {
             $participant->invitedAt = date('Y-m-d H:i:s');
@@ -87,7 +87,8 @@ final class Mailer
             $url = Links::url(self::pageUrl($anchor, $round), Links::create($guest, $round, Links::NOTIFY_DAYS), $issue->getId());
             NotificationService::sendMail($guest->email, $subject,
                 '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_hello', $guest->name ?: $guest->email)) . '</p>' . $html
-                . self::button($url, rex_i18n::msg('issue_tracker_review_mail_show')));
+                . self::button($url, rex_i18n::msg('issue_tracker_review_mail_show'))
+                . self::personal($round, Links::NOTIFY_DAYS));
         }
     }
 
@@ -119,6 +120,18 @@ final class Mailer
             $pageUrl = (string) preg_replace('#^http://#i', 'https://', $pageUrl);
         }
         return $pageUrl;
+    }
+
+    /** Hinweis unter dem Knopf: Link ist persönlich, nie weitergeben; gültig bis … */
+    private static function personal(Round $round, int $days): string
+    {
+        $until = time() + 86400 * $days;
+        if (null !== $round->expiresAt) {
+            $until = min($until, $round->expiresAt->getTimestamp());
+        }
+        return '<div style="margin:0 0 20px;padding:12px 16px;border-radius:8px;background:#fff4e6;color:#5c3c00;font-size:14px;line-height:1.5;">'
+            . '<strong>&#9888; ' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_personal')) . '</strong><br>'
+            . '<span style="font-size:13px;">' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_valid', date('d.m.Y', $until))) . '</span></div>';
     }
 
     private static function button(string $url, string $label): string
