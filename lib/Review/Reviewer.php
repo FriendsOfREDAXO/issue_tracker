@@ -46,6 +46,15 @@ final class Reviewer
         return self::$current;
     }
 
+    /** Backend-Benutzer für eine bestimmte Runde, auch wenn sie abgeschlossen ist (Druckübersicht) */
+    public static function forUser(rex_user $user, Round $round): self
+    {
+        $me = new self();
+        $me->user = $user;
+        $me->rounds = [$round];
+        return $me;
+    }
+
     private static function resolve(): ?self
     {
         // Gast über Cookie
