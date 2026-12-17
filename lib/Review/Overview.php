@@ -6,9 +6,6 @@ namespace FriendsOfREDAXO\IssueTracker\Review;
 
 use FriendsOfREDAXO\IssueTracker\Attachment;
 use FriendsOfREDAXO\IssueTracker\Issue;
-use rex;
-use rex_addon;
-use rex_yrewrite;
 
 /**
  * Druckübersicht einer Runde: offene Anmerkungen nach Seiten, mit Nummer und Bildschirmausschnitt.
@@ -40,7 +37,7 @@ final class Overview
                 $url = $item['page']['url'];
                 $sections[$key] = [
                     'title' => '' !== $item['page']['title'] ? $item['page']['title'] : $path,
-                    'url' => Issue::toAbsoluteUrl(self::isOwnUrl($url) ? $url : $path),
+                    'url' => Issue::toAbsoluteUrl(ReviewService::isOwnUrl($url) ? $url : $path),
                     'notes' => [],
                 ];
             }
@@ -52,25 +49,6 @@ final class Overview
             ];
         }
         return array_values($sections);
-    }
-
-    /** Gehört die Adresse zu dieser Website (Pfad oder eigene Domain)? */
-    private static function isOwnUrl(string $url): bool
-    {
-        if ('' === $url || !Issue::isValidAffectedUrl($url)) {
-            return false;
-        }
-        if (str_starts_with($url, '/')) {
-            return true;
-        }
-        $own = [rex::getServer(), 'http://' . ($_SERVER['HTTP_HOST'] ?? '')];
-        if (rex_addon::get('yrewrite')->isAvailable()) {
-            foreach (rex_yrewrite::getDomains() as $domain) {
-                $own[] = $domain->getUrl();
-            }
-        }
-        $host = static fn (string $u): string => strtolower((string) parse_url($u, PHP_URL_HOST));
-        return in_array($host($url), array_filter(array_map($host, $own)), true);
     }
 
     /** Bildschirmausschnitt, den die Review-Leiste zur Anmerkung gespeichert hat */

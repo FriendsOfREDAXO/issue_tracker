@@ -460,6 +460,7 @@ $relatedIssues = $issue->getDuplicates();
                 $rvSlice = (int) $reviewAnchor['slice_id'];
                 $rvHash = $rvSlice > 0 ? \FriendsOfREDAXO\IssueTracker\Review\ReviewService::sliceHash($rvSlice) : null;
                 $rvUrl = (string) ($reviewAnchor['url'] ?: $issue->getAffectedUrl());
+                $rvUrl = \FriendsOfREDAXO\IssueTracker\Review\ReviewService::isOwnUrl($rvUrl) ? \FriendsOfREDAXO\IssueTracker\Issue::toAbsoluteUrl($rvUrl) : \FriendsOfREDAXO\IssueTracker\Issue::toAbsoluteUrl((string) $reviewAnchor['path']);
                 $rvKind = (string) $reviewAnchor['kind'];
             ?>
             <div class="it-rp-fact--wide it-review-fact"><dt><?= $package->i18n('issue_tracker_review_panel') ?></dt><dd>
@@ -469,7 +470,7 @@ $relatedIssues = $issue->getDuplicates();
                 <?php if ($rvSlice > 0 && null === $rvHash): ?> <span class="it-badge it-badge--warn"><?= $package->i18n('issue_tracker_review_panel_gone') ?></span>
                 <?php elseif ($rvSlice > 0 && $rvHash !== $reviewAnchor['slice_hash']): ?> <span class="it-badge it-badge--warn"><?= $package->i18n('issue_tracker_review_panel_changed') ?></span><?php endif; ?>
                 <br>
-                <?php if ('' !== $rvUrl && \FriendsOfREDAXO\IssueTracker\Issue::isValidAffectedUrl($rvUrl)): ?>
+                <?php if ('' !== (string) $reviewAnchor['path']): ?>
                 <a class="it-affected-link" href="<?= rex_escape(\FriendsOfREDAXO\IssueTracker\Review\Links::url($rvUrl, 'on', $issue->getId())) ?>" target="_blank" rel="noopener"><i class="rex-icon fa-crosshairs" aria-hidden="true"></i> <?= $package->i18n('issue_tracker_review_panel_show') ?></a>
                 <?php endif; ?>
                 <?php if ($rvSlice > 0 && null !== $rvHash && $reviewAnchor['article_id']): ?>

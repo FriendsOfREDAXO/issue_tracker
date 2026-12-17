@@ -83,9 +83,11 @@ final class Mailer
                 continue;
             }
             $pageUrl = (string) ($anchor['url'] ?? '');
-            if ('' === $pageUrl || !Issue::isValidAffectedUrl($pageUrl)) {
-                $pageUrl = $round->startUrl();
+            if (!ReviewService::isOwnUrl($pageUrl)) {
+                // ältere Einträge können eine fremde Adresse enthalten: der Schlüssel des Gasts darf nicht dorthin
+                $pageUrl = (string) ($anchor['path'] ?? '');
             }
+            $pageUrl = '' !== $pageUrl ? Issue::toAbsoluteUrl($pageUrl) : $round->startUrl();
             $url = Links::url($pageUrl, Links::create($guest, $round), $issue->getId());
             NotificationService::sendMail($guest->email, $subject,
                 '<p>' . rex_escape(rex_i18n::msg('issue_tracker_review_mail_hello', $guest->name ?: $guest->email)) . '</p>' . $html

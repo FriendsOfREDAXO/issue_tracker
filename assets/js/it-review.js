@@ -141,9 +141,10 @@
         return normPath(loc.pathname) + (keep.length ? '?' + keep.join('&') : '');
     }
     // Ziel einer Anmerkung auf einer anderen Seite: gespeicherte Adresse nur, wenn sie http(s) auf derselben Website ist,
-    // sonst der Pfad (ältere Einträge können beliebige Adressen enthalten, z. B. javascript:)
+    // sonst der Pfad (ältere Einträge können beliebige Adressen enthalten, z. B. javascript:). Steuerzeichen raus: Der Browser
+    // entfernt Tabulatoren, aus „/<Tab>/fremd.example“ würde sonst „//fremd.example“.
     function pageHref(page) {
-        var path = '/' + String(page.path || '/').replace(/^[\/\\]+/, '');
+        var path = '/' + String(page.path || '/').replace(/[\u0000-\u001F\u007F]/g, '').replace(/^[\/\\]+/, '');
         if (page.url) {
             try {
                 var u = new URL(page.url, location.href);

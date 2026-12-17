@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen am Issue Tracker AddOn werden hier dokumentiert.
 
+## [Unveröffentlicht]
+
+### Sicherheit
+- **Review: nur Adressen der eigenen Website.** Eine Anmerkung speichert und verlinkt ihre Seitenadresse nur noch, wenn sie zu dieser Website gehört (Server oder YRewrite-Domain), sonst gilt der Pfad. Bisher konnte ein Gast eine fremde Adresse speichern; die Mail an andere Gäste hätte deren persönlichen Schlüssel dorthin geschickt. Pfade verlieren außerdem Steuerzeichen, und der persönliche Link leitet nur noch innerhalb der Website weiter, damit nichts auf eine fremde Website führt. Gilt auch für schon gespeicherte Anmerkungen. (@ynamite)
+
 ## [3.11.1] – 2026-12-17
 
 ### Geändert

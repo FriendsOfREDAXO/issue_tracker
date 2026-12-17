@@ -111,9 +111,10 @@ final class Reviewer
         }
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
         $target = (string) preg_replace('/([?&])' . Links::PARAM . '=[^&#]*(&|$)/', '$1', $uri);
-        $target = rtrim($target, '?&');
+        // „//fremd.example/“ oder „/\\fremd.example/“ wäre für den Browser eine andere Domain
+        $target = '/' . ltrim(rtrim($target, '?&'), '/\\');
         header('Referrer-Policy: no-referrer');
-        rex_response::sendRedirect('' !== $target ? $target : '/');
+        rex_response::sendRedirect($target);
     }
 
     public static function logout(): void
